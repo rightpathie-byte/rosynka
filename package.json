@@ -1,0 +1,58 @@
+{
+  "name": "rosynka",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "npm run build:webapp && wrangler dev",
+    "dev:webapp": "vite --config webapp/vite.config.ts",
+    "build:webapp": "vite build --config webapp/vite.config.ts",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tests/tsconfig.json && tsc -p scripts/tsconfig.json && tsc -p webapp/tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate:local": "wrangler d1 migrations apply rosynka-db --local",
+    "db:migrate:remote": "npm run cf:check && wrangler d1 migrations apply rosynka-db --remote",
+    "deploy": "npm run cf:check && npm run build:webapp && wrangler deploy",
+    "setup:bot": "tsx scripts/setup-bot.ts",
+    "cf:check": "tsx scripts/check-account.ts"
+  },
+  "dependencies": {
+    "@date-fns/tz": "^1.5.0",
+    "@fontsource-variable/inter": "^5",
+    "@fontsource/spectral": "^5",
+    "@tanstack/react-query": "^5.108.7",
+    "date-fns": "^4.4.0",
+    "drizzle-orm": "^0.45.4",
+    "grammy": "^1.48.0",
+    "hono": "^5.0.3",
+    "lucide-react": "^1.91.0",
+    "motion": "^15.0.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "wouter": "^3.13.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261211.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "drizzle-kit": "^0.31.11",
+    "sharp": "^0.35.6",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.173.1"
+  },
+  "allowScripts": {
+    "esbuild@0.18.20": true,
+    "esbuild@0.25.12": true,
+    "esbuild@0.28.2": true,
+    "workerd@1.20261216.1": true
+  }
+}

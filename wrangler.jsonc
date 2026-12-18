@@ -1,0 +1,71 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "rosynka",
+  // Rosynka's OWN Cloudflare account (not RPath's or Slotiva's). Check `npx wrangler whoami` before every deploy.
+  "account_id": "ff59b89ca6d540a0b1c778c4b9213324",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // A smaller script starts faster in a fresh isolate; source maps keep error traces readable.
+  "minify": true,
+  "upload_source_maps": true,
+
+  // Mini App build, served by the same Worker. These paths hit the Worker code first; everything else is static.
+  "assets": {
+    "directory": "./webapp/dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page", // hash routing: no SPA fallback; a stale build gets a real 404
+    "run_worker_first": ["/api/*", "/bot/*", "/pay/*", "/media/tg/*", "/media/r2/*"]
+  },
+
+  // One cron for everything (free plan: 5 cron triggers per account).
+  "triggers": {
+    "crons": ["* * * * *"]
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "rosynka-db",
+      "database_id": "dfcf3d26-ab50-4392-9df1-f08552217b2b",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  // Workers AI for Mia. It has no local version: calls from `npm run dev` run on Cloudflare and count towards
+  // the free 10 000 neurons a day.
+  "ai": {
+    "binding": "AI",
+    "remote": true
+  },
+
+  // Soft per-user limits (docs/09-quality.md §3.4): approximate, counted separately in each Cloudflare location.
+  "ratelimits": [
+    { "name": "RL_READ", "namespace_id": "1001", "simple": { "limit": 60, "period": 60 } },
+    { "name": "RL_WRITE", "namespace_id": "1002", "simple": { "limit": 20, "period": 60 } },
+    { "name": "RL_ADMIN", "namespace_id": "1003", "simple": { "limit": 120, "period": 60 } },
+    { "name": "RL_AI", "namespace_id": "1004", "simple": { "limit": 6, "period": 60 } }
+  ],
+
+  // Non-secret settings (docs/06-architecture.md §12). Secrets: `wrangler secret put` / .dev.vars.
+  "vars": {
+    "MODE": "demo",
+    "PUBLIC_URL": "https://rosynka.rosynka.workers.dev",
+    "BOT_USERNAME": "rosynka_bot",
+    "DEFAULT_TIMEZONE": "Europe/Kyiv",
+    "CURRENCY": "UAH",
+    "INITIAL_OWNER_IDS": "",
+    "PAYMENT_PROVIDER": "mono",
+    "CF_ACCOUNT_ID": "ff59b89ca6d540a0b1c778c4b9213324",
+    "DEMO_SHEET_ID": "",
+    // Tests only: fake Telegram server. Empty = https://api.telegram.org.
+    "TELEGRAM_API_ROOT": ""
+  },
+
+  // Workers Logs: errors from src/core/log.ts and invocations.
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "logs": { "enabled": true, "invocation_logs": true }
+  }
+}

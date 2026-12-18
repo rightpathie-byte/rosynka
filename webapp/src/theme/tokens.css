@@ -1,0 +1,81 @@
+/* Design tokens (docs/05-design.md §2). The ONLY place with raw colors in the Mini App.
+   data-mode comes from Telegram (applyTelegramTheme.ts). tests/design.test.ts checks that both modes define the
+   full set (DS-02) and that text is readable (DS-01). */
+
+/* ---------- Light: A3 «Глибока роса» ---------- */
+:root[data-mode="light"] {
+  color-scheme: light;
+  --bg: #f5f3ee;
+  --surface: #ffffff;
+  --surface-2: #efebe3;
+  --text: #1c1f1d;
+  --text-2: #5e625e;
+  --border: #d6cfc3;
+  --accent: #2d4a43;
+  --accent-hover: #1f3631;
+  --on-accent: #ffffff;
+  --accent-soft: #e3ece7;
+  --on-accent-soft: #1f3631;
+  --sale: #a8432f;
+  --success: #2f6b4f;
+  --warning: #8a5a00;
+  --danger: #b3261e;
+  --overlay: rgba(28, 31, 29, 0.4);
+  --skeleton: #e8e3da;
+
+  /* Backdrops of product photos by category. */
+  --pad-c1: #e8f0f4;
+  --pad-c2: #e3efea;
+  --pad-c3: #f2e6d6;
+  --pad-c4: #efe8dc;
+  --pad-c5: #f3e7da;
+  --pad-c6: #ece6da;
+
+  --shadow-sheet: 0 -8px 24px rgba(28, 31, 29, 0.1);
+  --shadow-toast: 0 8px 24px rgba(28, 31, 29, 0.14);
+  --shadow-product: 0 18px 30px rgba(28, 31, 29, 0.12);
+}
+
+/* ---------- Dark: D2 «Смарагд» ---------- */
+:root[data-mode="dark"] {
+  color-scheme: dark;
+  --bg: #0f1a17;
+  --surface: #17241f;
+  --surface-2: #1e2e28;
+  --text: #eaf2ee;
+  --text-2: #9db1a8;
+  --border: #2f433b;
+  --accent: #a8d5c2;
+  --accent-hover: #c2e4d5;
+  --on-accent: #0d1f18;
+  --accent-soft: #1e3a31;
+  --on-accent-soft: #d2ede1;
+  --sale: #f0a08c;
+  --success: #8fd1b0;
+  --warning: #e8c27a;
+  --danger: #f2b8b5;
+  --overlay: rgba(0, 0, 0, 0.55);
+  --skeleton: #1e2e28;
+
+  --pad-c1: #1a2629;
+  --pad-c2: #1a2b25;
+  --pad-c3: #24261f;
+  --pad-c4: #1a2723;
+  --pad-c5: #25251f;
+  --pad-c6: #22241e;
+
+  /* Layers differ by color here, not by shadow. */
+  --shadow-sheet: none;
+  --shadow-toast: none;
+  --shadow-product: none;
+}
+
+/* ---------- The same in both modes: fonts (§2.2), shape (§2.3) ---------- */
+:root {
+  --font-display: "Spectral", Georgia, serif;
+  --font-body: "Inter Variable", system-ui, sans-serif;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 20px;
+}
