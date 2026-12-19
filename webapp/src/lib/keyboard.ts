@@ -112,12 +112,24 @@ export function watchKeyboard(): void {
   let full = 0;
   let open = false;
   let timer = 0;
+  // From one field to another the focus is nowhere for a moment.
+  const settle = () =>
+    setTimeout(() => {
+      if (typing.get() && !isTextField(document.activeElement)) set(false);
+    }, 50);
+  // iPhone says nothing when the field disappears with its screen («back» while typing): the navigation and the
+  // buttons would stay hidden on the next one.
+  const gone = new MutationObserver(() => {
+    if (!isTextField(document.activeElement)) settle();
+  });
   const set = (on: boolean) => {
     // Room to bring the last field of a page up. In pixels: the height of the window is about to change.
     if (on && !typing.get()) document.documentElement.style.setProperty("--typing-room", `${Math.round(window.innerHeight * 0.6)}px`);
     const from = window.scrollY;
     typing.set(on);
     document.documentElement.toggleAttribute("data-typing", on);
+    if (on) gone.observe(document.body, { childList: true, subtree: true });
+    else gone.disconnect();
     // Without the room a page scrolled to its end moves down: smoothly, not with a jerk.
     if (!on) slide(window.scrollY - from);
   };
@@ -136,12 +148,7 @@ export function watchKeyboard(): void {
     clearTimeout(timer);
     timer = window.setTimeout(check, nativeReveal ? NATIVE_MS : SETTLE_MS);
   });
-  document.addEventListener("focusout", () => {
-    // From one field to another the focus is nowhere for a moment.
-    setTimeout(() => {
-      if (!isTextField(document.activeElement)) set(false);
-    }, 50);
-  });
+  document.addEventListener("focusout", settle);
   window.visualViewport?.addEventListener("resize", () => {
     if (!typing.get()) return;
     if (height() < full - KEYBOARD_MIN) {
