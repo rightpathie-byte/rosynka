@@ -2,6 +2,7 @@
 import { Bot } from "grammy";
 import type { Env } from "../env";
 import { registerCommands } from "./handlers/commands";
+import { registerAdmin } from "./handlers/admin";
 import { registerStart } from "./handlers/start";
 
 type BotInfo = NonNullable<ConstructorParameters<typeof Bot>[1]>["botInfo"];
@@ -33,5 +34,6 @@ export function createBot(env: Env): Bot {
   const people = bot.filter((ctx) => ctx.chat?.type === "private" && ctx.from !== undefined);
   registerStart(people, env);
   registerCommands(people, env);
+  registerAdmin(people, env);
   return bot;
 }

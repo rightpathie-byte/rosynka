@@ -1,4 +1,4 @@
-import type { Lang } from "../../shared/types";
+import type { Lang, Mode } from "../../shared/types";
 import { t } from "../core/i18n";
 
 /**
@@ -7,6 +7,7 @@ import { t } from "../core/i18n";
  */
 const READY = ["start", "shop", "orders", "mia", "help", "lang"] as const;
 
-export function botCommands(lang: Lang): { command: string; description: string }[] {
-  return READY.map((c) => ({ command: c, description: t(lang, `cmd.${c}`) }));
+/** /admin is for the demo's visitors; the team of a real shop knows it without the menu. */
+export function botCommands(lang: Lang, mode: Mode): { command: string; description: string }[] {
+  return [...READY, ...(mode === "demo" ? (["admin"] as const) : [])].map((c) => ({ command: c, description: t(lang, `cmd.${c}`) }));
 }

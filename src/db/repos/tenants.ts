@@ -1,7 +1,7 @@
 // Shops and their teams. Every repository function takes tenantId right after db, except the ones that FIND the
 // shop of a request (listed in tests/access.test.ts).
 import { and, eq, lt } from "drizzle-orm";
-import type { Lang, Role } from "../../../shared/types";
+import type { DemoView, Lang, Role } from "../../../shared/types";
 import type { Db } from "../client";
 import { memberships, tenants, users, type Tenant } from "../schema";
 
@@ -27,6 +27,11 @@ export async function touchTenant(db: Db, tenantId: string, now: number): Promis
     .update(tenants)
     .set({ lastActiveAt: now })
     .where(and(eq(tenants.id, tenantId), lt(tenants.lastActiveAt, now - TOUCH_INTERVAL_MS)));
+}
+
+/** The demo's role switch (F-A1). */
+export async function setDemoView(db: Db, tenantId: string, view: DemoView): Promise<void> {
+  await db.update(tenants).set({ demoView: view }).where(and(eq(tenants.id, tenantId), eq(tenants.mode, "demo")));
 }
 
 /** Telegram ids of the shop's team that can be written to. */

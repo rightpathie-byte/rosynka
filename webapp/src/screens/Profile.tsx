@@ -25,6 +25,7 @@ export function Profile() {
             <div className="rounded-lg bg-surface">
               <Link to="/orders">{t("profile.orders")}</Link>
               <Link to="/favorites">{t("profile.favorites")}</Link>
+              {m.staff && <Link to="/admin">{t(m.mode === "demo" ? "profile.admin.demo" : "profile.admin")}</Link>}
               <div className={ROW} role="radiogroup" aria-label={t("profile.lang")}>
                 {t("profile.lang")}
                 <span className="flex rounded-md bg-surface-2 p-1">

@@ -1,11 +1,11 @@
 // Orders in D1.
-import { and, desc, eq, gte, inArray, lt, lte, or, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, gte, inArray, lt, lte, or, sql, type SQL } from "drizzle-orm";
 import { newId } from "../../core/ids";
 import type { OrderStatus, PaymentMethod } from "../../../shared/types";
 import type { AdminOrder, OrderFilter, OrderPage, StatsInputs, TimeRange } from "../../data/types";
 import { inIds, insertRows } from "../batch";
 import type { Db } from "../client";
-import { aiDialogs, orderEvents, orderItems, orders, type Order, type OrderEvent, type OrderItem } from "../schema";
+import { aiDialogs, customers, orderEvents, orderItems, orders, users, type Order, type OrderEvent, type OrderItem } from "../schema";
 
 /** The first order of a shop is № 1001. */
 const FIRST_NO = 1001;
@@ -43,10 +43,10 @@ export async function customerOrders(db: Db, tenantId: string, customerId: strin
  * A new status with its event, for one batch with the stock move. An order that is not in `from` any more (or was
  * changed since `version`) stops the batch on NULL in a NOT NULL column.
  */
-export function moveOrderSql(tenantId: string, order: Pick<Order, "id" | "status" | "version">, to: OrderStatus, o: { byTgId: number | null; now: number; cancelReason?: string | null; method?: PaymentMethod }): SQL[] {
+export function moveOrderSql(tenantId: string, order: Pick<Order, "id" | "status" | "version">, to: OrderStatus, o: { byTgId: number | null; now: number; cancelReason?: string | null; method?: PaymentMethod; ttn?: string }): SQL[] {
   return [
     sql`update orders set status = null where id = ${order.id} and tenant_id = ${tenantId} and (status <> ${order.status} or version <> ${order.version})`,
-    sql`update orders set status = ${to}, version = version + 1, updated_at = ${o.now}, hold_until = null, cancel_reason = ${o.cancelReason ?? null}, payment_method = ${o.method ?? sql`payment_method`} where id = ${order.id} and tenant_id = ${tenantId}`,
+    sql`update orders set status = ${to}, version = version + 1, updated_at = ${o.now}, hold_until = null, cancel_reason = ${o.cancelReason ?? null}, payment_method = ${o.method ?? sql`payment_method`}, ttn = ${o.ttn ?? sql`ttn`} where id = ${order.id} and tenant_id = ${tenantId}`,
     ...insertRows(orderEvents, [{ id: newId(), tenantId, orderId: order.id, status: to, byTgId: o.byTgId, note: null, at: o.now }]),
   ];
 }
@@ -97,7 +97,7 @@ export async function listOrders(db: Db, tenantId: string, { status, q, cursor, 
     .where(
       and(
         eq(orders.tenantId, tenantId),
-        status && eq(orders.status, status),
+        status && inArray(orders.status, typeof status === "string" ? [status] : [...status]),
         query ? matches(query) : undefined,
         at && id ? or(lt(orders.createdAt, Number(at)), and(eq(orders.createdAt, Number(at)), lt(orders.id, id))) : undefined,
       ),
@@ -107,6 +107,30 @@ export async function listOrders(db: Db, tenantId: string, { status, q, cursor, 
   const page = rows.slice(0, limit);
   const last = page.at(-1);
   return { orders: await withItems(db, tenantId, page), next: rows.length > limit && last ? `${last.createdAt}_${last.id}` : null };
+}
+
+export async function countByStatus(db: Db, tenantId: string): Promise<Partial<Record<OrderStatus, number>>> {
+  const rows = await db.select({ status: orders.status, n: sql<number>`count(*)` }).from(orders).where(eq(orders.tenantId, tenantId)).groupBy(orders.status);
+  return Object.fromEntries(rows.map(({ status, n }) => [status, n]));
+}
+
+/** The history with the names of those who made it, and the buyer's username. */
+export async function orderPeople(db: Db, tenantId: string, order: Pick<Order, "id" | "customerId">): Promise<{ history: (OrderEvent & { name: string | null })[]; buyer: { tgId: number; username: string | null } | null }> {
+  const [history, buyer] = await Promise.all([
+    db
+      .select({ ...getTableColumns(orderEvents), name: users.firstName })
+      .from(orderEvents)
+      .leftJoin(users, eq(users.tgId, orderEvents.byTgId))
+      .where(and(eq(orderEvents.tenantId, tenantId), eq(orderEvents.orderId, order.id)))
+      .orderBy(orderEvents.at),
+    db
+      .select({ tgId: customers.tgId, username: users.username })
+      .from(customers)
+      .leftJoin(users, eq(users.tgId, customers.tgId))
+      .where(and(eq(customers.tenantId, tenantId), eq(customers.id, order.customerId)))
+      .get(),
+  ]);
+  return { history, buyer: buyer ?? null };
 }
 
 /** Everything made in the range; shop/stats.ts decides what counts as revenue. */

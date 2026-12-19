@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { ApiError, errorResponse } from "../core/http/errors";
 import { rateLimit } from "../core/http/rateLimit";
 import { logError } from "../core/log";
+import { adminRoutes } from "./admin";
 import { cartRoutes } from "./cart";
 import { checkoutRoutes } from "./checkout";
 import type { AppEnv } from "./context";
@@ -22,10 +23,11 @@ api.onError((err, c) => {
 });
 
 const userId = (c: { var: AppEnv["Variables"] }) => c.var.ctx.user.tgId;
-const limits = { read: rateLimit<AppEnv>("read", userId), write: rateLimit<AppEnv>("write", userId) };
+const limits = { read: rateLimit<AppEnv>("read", userId), write: rateLimit<AppEnv>("write", userId), admin: rateLimit<AppEnv>("admin", userId) };
 
 api.use("*", authenticate);
-api.use("*", (c, next) => (c.req.method === "GET" ? limits.read : limits.write)(c, next));
+api.use("*", (c, next) => (c.req.path.startsWith("/api/admin/") ? limits.admin : c.req.method === "GET" ? limits.read : limits.write)(c, next));
 api.use("*", demoBudget);
 for (const routes of [profileRoutes, shopRoutes, favoriteRoutes, cartRoutes, checkoutRoutes, orderRoutes, deliveryRoutes]) api.route("/", routes);
+api.route("/admin", adminRoutes);
 api.all("*", () => errorResponse("NOT_FOUND"));

@@ -21,6 +21,7 @@ export interface MoveOptions {
   now: number;
   tz: string;
   cancelReason?: string | null;
+  ttn?: string;
   /** «Оплатити при отриманні» instead of the card (PAY-13). */
   method?: PaymentMethod;
   /** More statements of the same batch. */
@@ -37,7 +38,6 @@ function buyerNews(order: Pick<AdminOrder, "delivery">, to: OrderStatus, method:
 /** Messages of a new status, for its batch. */
 export const statusNewsSql = (tenantId: string, order: Pick<AdminOrder, "id" | "delivery">, to: OrderStatus, method: PaymentMethod, now: number): SQL[] =>
   newsSql(tenantId, order.id, { buyer: buyerNews(order, to, method), team: to === "new" ? "new" : null }, now);
-
 
 /** Refused → the code of shop/orderStatus.ts; changed by somebody else meanwhile → VERSION_CONFLICT. */
 export async function moveOrder(db: Db, shop: Shop, order: AdminOrder, to: OrderStatus, o: MoveOptions): Promise<AdminOrder> {

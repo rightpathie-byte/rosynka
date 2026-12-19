@@ -40,6 +40,7 @@ describe("entry", () => {
   it("/me: a new visitor of the demo; language, onboarding and news stay", async () => {
     expect((await olena("GET", "/me")).body.me).toEqual({
       firstName: "Олена",
+      demoView: "buyer",
       lang: "uk",
       mode: "demo",
       role: null,

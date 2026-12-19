@@ -75,8 +75,8 @@ export function buyerCard(order: AdminOrder, tenant: Pick<Tenant, "settings">, l
   return card(order, tenant, lang, { title: t(lang, `msg.order_${news}.title`, { order_no }), head: `${order_no} · ${formatDate(order.createdAt, tz, lang)}`, bottom: bottom[news]() });
 }
 
-/** MSG-ADM-NEW-ORDER, or a money problem somebody has to look at (E-21, PAY-06). */
-export function teamCard(order: AdminOrder, tenant: Pick<Tenant, "settings" | "mode">, lang: Lang, news: TeamNews): string {
+/** MSG-ADM-NEW-ORDER (`done`: somebody has confirmed it), or a money problem somebody has to look at (E-21, PAY-06). */
+export function teamCard(order: AdminOrder, tenant: Pick<Tenant, "settings" | "mode">, lang: Lang, news: TeamNews, done?: { name: string; time: string }): string {
   const order_no = orderNo(order.no, lang);
   const total = formatPrice(order.total, lang);
   const demo = tenant.mode === "demo" ? `\n${t(lang, "demo.manager")}` : "";
@@ -84,6 +84,6 @@ export function teamCard(order: AdminOrder, tenant: Pick<Tenant, "settings" | "m
   return card(order, tenant, lang, {
     title: t(lang, "adm.new_order.title", { order_no, total }),
     head: escapeHtml(`${order.contactName} · ${order.phone}`),
-    bottom: t(lang, order.paymentMethod === "cod" ? "msg.adm_new_order.cod" : "msg.adm_new_order.paid") + demo,
+    bottom: t(lang, order.paymentMethod === "cod" ? "msg.adm_new_order.cod" : "msg.adm_new_order.paid") + (done ? `\n${t(lang, "adm.confirmed_by", { manager_name: done.name, time: done.time })}` : "") + demo,
   });
 }

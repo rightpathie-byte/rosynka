@@ -111,8 +111,17 @@ export type DialogStatus = "ai" | "waiting_human" | "human";
 /** Why a promo code was refused (F-B3). */
 export type PromoReason = "not_found" | "inactive" | "expired" | "exhausted" | "already_used" | "category" | "min_total";
 
+/** D-ADM-CANCEL; a fourth choice is «other:<text>». */
+export const CANCEL_REASONS = ["request", "out_of_stock", "no_contact"] as const;
+export type CancelReason = (typeof CANCEL_REASONS)[number];
+
+/** A tracking number of Nova Poshta (D-SHIP). */
+export const TTN = /^\d{14}$/;
+
 /** «Залишилось N» is shown at this many and fewer (A-03). */
 export const LOW_STOCK = 3;
+/** The most pieces of one variant in the stock. */
+export const MAX_STOCK = 99_999;
 /** The most pieces of one variant in a cart. */
 export const MAX_QTY = 99;
 

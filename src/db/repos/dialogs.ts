@@ -4,6 +4,12 @@ import type { AdminDialog, DialogFilter } from "../../data/types";
 import type { Db } from "../client";
 import { aiDialogs, customers } from "../schema";
 
+/** Buyers waiting for a person of the team. */
+export async function countWaiting(db: Db, tenantId: string): Promise<number> {
+  const r = await db.select({ n: sql<number>`count(*)` }).from(aiDialogs).where(and(eq(aiDialogs.tenantId, tenantId), eq(aiDialogs.status, "waiting_human"))).get();
+  return r?.n ?? 0;
+}
+
 export async function listDialogs(db: Db, tenantId: string, { tab = "all", since, limit = 50 }: DialogFilter): Promise<AdminDialog[]> {
   return db
     .select({

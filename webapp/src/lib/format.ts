@@ -1,7 +1,7 @@
 // Prices and dates on the screen: the bot's own formats (src/core/format.ts) in the shop's time zone.
 import type { Lang, Unit } from "../../../shared/types";
 import { formatDate, formatDateTime, formatPrice } from "../../../src/core/format";
-import { localToUtc } from "../../../src/core/time";
+import { localToUtc, utcToLocal } from "../../../src/core/time";
 import { pricePer100 } from "../../../src/shop/pricing";
 import type { T } from "../texts";
 
@@ -10,6 +10,8 @@ const TZ = "Europe/Kyiv";
 export const price = (minor: number, lang: Lang): string => formatPrice(minor, lang);
 export const date = (ms: number, lang: Lang): string => formatDate(ms, TZ, lang);
 export const dateTime = (ms: number, lang: Lang): string => formatDateTime(ms, TZ, lang);
+/** 0–23, in the shop. */
+export const hour = (ms: number): number => Math.floor(utcToLocal(ms, TZ).minute / 60);
 /** Calendar day "YYYY-MM-DD". */
 export const day = (d: string, lang: Lang): string => formatDate(localToUtc(d, 12 * 60, TZ), TZ, lang);
 

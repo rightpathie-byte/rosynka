@@ -36,8 +36,7 @@ export function moveStockSql(tenantId: string, lines: readonly StockLine[], move
     const d = stockDelta(move, qty);
     return sql`update ${table} set stock = stock + ${d.stock}, reserved = reserved + ${d.reserved} where tenant_id = ${tenantId} and ${idColumn} = ${variantId}`;
   });
-  // The section «products» was copied to D1 (or reset) after the caller read the tenant.
-  const samePlace = sql`update tenants set materialized = null where id = ${tenantId} and (materialized & ${PRODUCTS_BIT}) = ${preset ? PRODUCTS_BIT : 0}`;
+  const samePlace = samePlaceSql(tenantId, preset !== null);
   if (!preset) {
     // An UPDATE of a deleted variant changes no rows and breaks nothing, so it has to be looked for.
     const allExist = sql`update tenants set name = null where id = ${tenantId}
@@ -45,19 +44,37 @@ export function moveStockSql(tenantId: string, lines: readonly StockLine[], move
     // Giving goods back must not fail because the owner has deleted one of them since.
     return move === "restock" || move === "release" ? [samePlace, ...moves] : [samePlace, allExist, ...moves];
   }
+  return [samePlace, startOverridesSql(tenantId, lines.map((l) => l.variantId), preset), ...moves];
+}
+
+/** Stops the batch if the section «products» was copied to D1 (or reset) after the caller read the tenant. */
+const samePlaceSql = (tenantId: string, inPreset: boolean): SQL =>
+  sql`update tenants set materialized = null where id = ${tenantId} and (materialized & ${PRODUCTS_BIT}) = ${inPreset ? PRODUCTS_BIT : 0}`;
+
+/** The preset's numbers of these variants, where they have not been changed yet. */
+function startOverridesSql(tenantId: string, variantIds: readonly string[], preset: ReadonlyMap<string, StockLevel>): SQL {
   const start = JSON.stringify(
-    lines.map(({ variantId }) => {
-      const level = preset.get(variantId);
-      if (!level) throw new Error(`No such variant in the preset: ${variantId}`);
-      return [variantId, level.stock, level.reserved];
+    variantIds.map((id) => {
+      const level = preset.get(id);
+      if (!level) throw new Error(`No such variant in the preset: ${id}`);
+      return [id, level.stock, level.reserved];
     }),
   );
+  return sql`insert into stock_overrides (tenant_id, variant_id, stock, reserved)
+    select ${tenantId}, json_extract(value, '$[0]'), json_extract(value, '$[1]'), json_extract(value, '$[2]') from json_each(${start}) where true
+    on conflict do nothing`;
+}
+
+/**
+ * The number the team has counted (A-03). Written only over the number they saw and never under the reserve; the last
+ * statement changes no rows if a sale was faster.
+ */
+export function setStockSql(tenantId: string, variantId: string, o: { stock: number; was: number }, preset: ReadonlyMap<string, StockLevel> | null): SQL[] {
+  const [table, idColumn] = preset ? [sql.raw("stock_overrides"), sql.raw("variant_id")] : [sql.raw("variants"), sql.raw("id")];
   return [
-    samePlace,
-    sql`insert into stock_overrides (tenant_id, variant_id, stock, reserved)
-      select ${tenantId}, json_extract(value, '$[0]'), json_extract(value, '$[1]'), json_extract(value, '$[2]') from json_each(${start}) where true
-      on conflict do nothing`,
-    ...moves,
+    samePlaceSql(tenantId, preset !== null),
+    ...(preset ? [startOverridesSql(tenantId, [variantId], preset)] : []),
+    sql`update ${table} set stock = ${o.stock} where tenant_id = ${tenantId} and ${idColumn} = ${variantId} and stock = ${o.was} and reserved <= ${o.stock}`,
   ];
 }
 

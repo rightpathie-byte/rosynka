@@ -59,7 +59,7 @@ const langs = [
 ] as const;
 
 for (const { lang, code } of langs) {
-  await call("setMyCommands", { commands: botCommands(lang), ...code }, `setMyCommands (${lang})`);
+  await call("setMyCommands", { commands: botCommands(lang, mode), ...code }, `setMyCommands (${lang})`);
   // The BotFather texts in docs/03-brand.md §1 describe the demo; a real shop's texts are set in stage 14.
   if (mode === "demo") {
     await call("setMyName", { name: t(lang, "bot.name"), ...code }, `setMyName (${lang})`, { optional: true });

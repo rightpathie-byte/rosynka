@@ -9,7 +9,7 @@ const allowed = (actor: Actor) => ORDER_STATUSES.flatMap((from) => ORDER_STATUSE
 
 describe("orders", () => {
   it("OR-01: the team moves an order only forward or cancels it before shipping", () => {
-    expect(allowed("staff")).toEqual(["new→confirmed", "new→cancelled", "confirmed→shipped", "confirmed→cancelled", "shipped→completed"]);
+    expect(allowed("staff")).toEqual(["pending_payment→cancelled", "new→confirmed", "new→cancelled", "confirmed→shipped", "confirmed→cancelled", "shipped→completed"]);
     expect(checkMove("completed", "new", "staff")).toBe("VALIDATION");
   });
 

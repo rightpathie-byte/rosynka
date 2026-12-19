@@ -6,12 +6,12 @@ import { setUser } from "../../db/repos/users";
 import { webAppUrl, type Env } from "../../env";
 import { personOf, type Person } from "../person";
 
-const NAMES = ["shop", "orders", "mia", "help", "lang"] as const;
+const NAMES = ["shop", "orders", "mia", "help", "lang", "admin"] as const;
 type CommandName = (typeof NAMES)[number];
 
 export const isCommandName = (s: unknown): s is CommandName => (NAMES as readonly unknown[]).includes(s);
 
-export async function answerCommand(ctx: Context, env: Env, { user, tenant }: Person, name: CommandName): Promise<void> {
+export async function answerCommand(ctx: Context, env: Env, { user, tenant, role }: Person, name: CommandName): Promise<void> {
   const { lang } = user;
   const open = (label: string, path = "/") => new InlineKeyboard().webApp(label, webAppUrl(env, path));
   const reply = (text: string, reply_markup: InlineKeyboard) => ctx.reply(text, { parse_mode: "HTML", reply_markup });
@@ -27,6 +27,11 @@ export async function answerCommand(ctx: Context, env: Env, { user, tenant }: Pe
       return;
     case "help":
       await reply(t(lang, "msg.help.text", { shop_name: tenant.name }), open(t(lang, "btn.help")));
+      return;
+    case "admin":
+      // Every visitor of the demo owns their sandbox, whoever's eyes they look through now.
+      if (tenant.mode !== "demo" && role === null) return void (await ctx.reply(t(lang, "err.no_access")));
+      await reply(t(lang, tenant.mode === "demo" ? "msg.admin.text" : "adm.enter.text"), open(t(lang, tenant.mode === "demo" ? "btn.admin.demo" : "btn.admin"), "/admin"));
       return;
     case "lang":
       await reply(t(lang, "msg.lang.text"), new InlineKeyboard().text(t(lang, "lang.uk"), "lang:uk").text(t(lang, "lang.en"), "lang:en"));

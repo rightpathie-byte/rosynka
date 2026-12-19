@@ -225,8 +225,8 @@ export const uk = {
   "orders.title": "Мої замовлення",
   "orders.empty": "Замовлень ще немає.",
   "orders.empty.hint": "Почніть з хітів — їх обирають найчастіше.",
-  "order.no": "№ {no}",
-  "order.title": "Замовлення № {no}", // own
+  "order.no": "№\u00a0{no}",
+  "order.title": "Замовлення №\u00a0{no}", // own
   "status.pending_payment": "Очікує оплати",
   "status.new": "Прийнято",
   "status.confirmed": "Підтверджено",
@@ -303,6 +303,78 @@ export const uk = {
   "order.pay": "Оплатити · {total}",
   "order.cancel.short": "Скасувати",
   "order.cancel.money": "Гроші повернуться на картку протягом 1–3 робочих днів.",
+
+  // Admin: entry, navigation, home (F-A1)
+  "profile.admin": "Адмінка",
+  "profile.admin.demo": "Увійти як адмін (демо)",
+  "adm.tab.orders": "Замовлення",
+  "adm.tab.stock": "Залишки",
+  "adm.tab.more": "Ще", // own (05-design §5.2)
+  "adm.demo.as": "Демо · Ви дивитесь як:",
+  "adm.role.buyer": "Покупець",
+  "adm.role.owner": "Власник",
+  "adm.role.manager": "Менеджер",
+  "adm.demo.now": "Тепер ви {role}. Бачите те, що бачить {role} магазину.",
+  "adm.hello.morning": "Доброго ранку, {first_name}",
+  "adm.hello.day": "Доброго дня, {first_name}",
+  "adm.hello.evening": "Доброго вечора, {first_name}",
+  "adm.waiting": "Чекає на вас",
+  "adm.waiting.orders": "Нові замовлення",
+  "adm.waiting.questions": "Питання від покупців",
+  "adm.waiting.low": "Закінчуються",
+  "adm.today": "Сьогодні",
+  "adm.today.orders": "Замовлень",
+  "adm.today.revenue": "Виручка",
+  "adm.today.average": "Середній чек",
+  "adm.to_shop": "Перейти в магазин", // own
+  "adm.mia.soon": "Діалоги покупців з Мією з'являться тут.", // own, temporary (stage 7)
+  "adm.mia.soon.hint": "Поки що Мія ще не відповідає покупцям.", // own, temporary
+
+  // Admin: orders (F-A2)
+  "adm.orders.search": "Номер, ім'я або телефон",
+  "adm.orders.new": "Нові",
+  "adm.orders.confirmed": "Підтверджені",
+  "adm.orders.shipped": "Відправлені",
+  "adm.orders.completed": "Виконані",
+  "adm.orders.cancelled": "Скасовані",
+  "adm.orders.pending_payment": "Очікують оплати",
+  "adm.empty": "Тут поки порожньо",
+  "adm.more": "Показати ще", // own
+  "adm.order.write": "Написати",
+  "adm.order.call": "Подзвонити",
+  "adm.order.history": "Історія", // own
+  "adm.order.unpaid": "ще не оплачено", // own
+  "adm.order.reason": "Причина: {reason}",
+  "adm.order.moved": "Статус змінено",
+  "adm.do.confirm": "Підтвердити",
+  "adm.do.ship": "Відправити",
+  "adm.do.ready": "Готово до видачі",
+  "adm.do.complete": "Позначити виконаним",
+  "adm.ship.ttn": "Номер ТТН",
+  "adm.ship.bad": "ТТН Нової пошти має 14 цифр",
+  "adm.ship.hint": "{n} з 14 цифр", // own
+  "adm.tell_buyer": "Покупець отримає повідомлення.",
+  "adm.cancel.why": "Причина скасування", // own
+  "adm.cancel.other": "Напишіть причину", // own
+  "adm.cancel.money": "Гроші {total} повернуться покупцю автоматично.",
+  "adm.reason.request": "На прохання покупця", // own: the buyer reads «на ваше прохання»
+  "adm.reason.out_of_stock": "Товару немає в наявності",
+  "adm.reason.no_contact": "Не вдалося зв'язатися",
+  "adm.reason.other": "Інше",
+  "adm.refund.pending": "Гроші повертаються покупцю", // own
+  "adm.refund.done": "Гроші повернуто покупцю", // own
+  "adm.refund.failed": "Не вдалося повернути гроші. Зробіть повернення вручну в кабінеті monobank.",
+
+  // Admin: stock (F-A4)
+  "adm.stock.all": "Усі",
+  "adm.stock.low": "Закінчуються (≤ 3)",
+  "adm.stock.sold_out": "Закінчились",
+  "adm.stock.reserved": "у резерві {n}",
+  "adm.stock.hidden": "приховано", // own
+  "adm.stock.is.low": "Закінчується", // own
+  "adm.stock.is.sold_out": "Закінчився", // own
+  "adm.stock.saved": "Залишок оновлено",
+  "adm.stock.reserve": "У резерві {n} шт. — менше поставити не можна.", // own
 
   // Errors (§7) and states
   "err.generic": "Щось пішло не так. Спробуйте ще раз.",

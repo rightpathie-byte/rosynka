@@ -6,6 +6,8 @@ export type Actor = "buyer" | "staff" | "system";
 
 const MOVES: Record<Actor, Partial<Record<OrderStatus, readonly OrderStatus[]>>> = {
   staff: {
+    // F-A2: an unpaid order can be called off too.
+    pending_payment: ["cancelled"],
     new: ["confirmed", "cancelled"],
     confirmed: ["shipped", "cancelled"],
     shipped: ["completed"],

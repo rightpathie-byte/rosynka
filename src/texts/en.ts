@@ -10,6 +10,7 @@ export const en: Record<TextKey, string> = {
   "cmd.mia": "Ask Mia",
   "cmd.help": "Help",
   "cmd.lang": "Language / Мова",
+  "cmd.admin": "Admin",
 
   "msg.start_back.text": "Welcome back, {first_name}!",
   "msg.start_back.order": "Order {order_no}: {status_short}.",
@@ -78,6 +79,15 @@ export const en: Record<TextKey, string> = {
   "adm.mismatch": "⚠️ The bank reported a payment for {order_no} with a sum other than {total}. The order is not confirmed — check the payment in the monobank dashboard.",
   "pay.purpose": "Order {order_no} at {shop_name}",
   "btn.adm_open": "Open",
+  "btn.adm_confirm": "✅ Confirm",
+  "adm.confirmed_by": "Confirmed by {manager_name}, {time}",
+  "adm.already": "Order {order_no} is already “{status}”.",
+  "order.track": "Track parcel",
+  "msg.admin.text": "Your demo shop: orders, products, stats and Mia's knowledge base. Change anything — only you see this data.",
+  "btn.admin.demo": "⚙️ Enter as admin (demo)",
+  "adm.enter.text": "The shop's orders and stock are in the admin panel.",
+  "btn.admin": "⚙️ Open admin",
+  "err.no_access": "This section is for the shop's team only.",
   "demo.manager": "<i>Demo: this is what the shop manager receives.</i>",
 
   "msg.start.text":

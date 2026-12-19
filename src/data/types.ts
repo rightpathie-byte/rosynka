@@ -38,7 +38,7 @@ export interface TimeRange {
 }
 
 export interface OrderFilter {
-  status?: OrderStatus;
+  status?: OrderStatus | readonly OrderStatus[];
   /** Number, name or phone (A-01). */
   q?: string;
   /** `next` of the previous page. */

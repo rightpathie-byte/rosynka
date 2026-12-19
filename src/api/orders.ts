@@ -8,6 +8,8 @@ import { loadCart } from "../data/cart";
 import { moveOrder } from "../data/moveOrder";
 import { backToCart, closeInvoices, openInvoice, payDeps, paymentState, payOnDelivery, settleCancelled } from "../data/payments";
 import type { AdminOrder } from "../data/types";
+import type { Db } from "../db/client";
+import type { Env } from "../env";
 import { customerOrders, getOrder, orderHistory } from "../db/repos/orders";
 import { paymentsOf } from "../db/repos/payments";
 import { afterwards, customerOf, type AppEnv, type Ctx } from "./context";
@@ -26,6 +28,13 @@ async function details(c: Ctx, order: AdminOrder): Promise<OrderDetailsDto> {
   return { ...orderDto(order), events: history.map(({ status, at }) => ({ status, at })), paid: payments.some((p) => p.status === "success") };
 }
 
+/** After a cancellation by anyone: the news, the refund, and the news about the refund. */
+export const finishCancelled = (env: Env, db: Db, order: AdminOrder, now: number): Promise<void> =>
+  tellAbout(env, db, order, now)
+    .then(() => settleCancelled(payDeps(env, db, now), order))
+    .then(() => tellAbout(env, db, order, now))
+    .catch((e: unknown) => logError("pay", e, { kind: "cancel" }));
+
 export const orderRoutes = new Hono<AppEnv>()
   .get("/orders", async (c) => {
     const { db, tenant } = c.var.ctx;
@@ -37,13 +46,7 @@ export const orderRoutes = new Hono<AppEnv>()
     const { db, tenant, user, now, tz } = c.var.ctx;
     const order = await moveOrder(db, tenant, await ownOrder(c), "cancelled", { actor: "buyer", byTgId: user.tgId, now, tz, cancelReason: "request" });
     const answer = { order: await details(c, order) };
-    await afterwards(
-      c,
-      tellAbout(c.env, db, order, now)
-        .then(() => settleCancelled(payDeps(c.env, db, now), order))
-        .then(() => tellAbout(c.env, db, order, now))
-        .catch((e: unknown) => logError("pay", e, { kind: "cancel" })),
-    );
+    await afterwards(c, finishCancelled(c.env, db, order, now));
     return c.json(answer);
   })
   .post("/orders/:id/pay", async (c) => {

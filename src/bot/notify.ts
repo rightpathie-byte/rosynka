@@ -24,10 +24,20 @@ const depsOf = (env: Env, db: Db): SendDeps => ({
   onBlocked: (tgId) => setUser(db, tgId, { botBlocked: true }),
 });
 
-function buttons(env: Env, lang: Lang, orderId: string, news: BuyerNews): InlineKeyboard {
+/** Nova Poshta's page of one parcel. */
+export const trackingUrl = (ttn: string): string => `https://novaposhta.ua/tracking/?cargo_number=${encodeURIComponent(ttn)}`;
+
+/** Under a message to the team: the order in the admin part, and «✅ Підтвердити» while it waits for that. */
+export function teamButtons(env: Env, lang: Lang, orderId: string, confirm: boolean): InlineKeyboard {
+  const kb = new InlineKeyboard().webApp(t(lang, "btn.adm_open"), webAppUrl(env, `/admin/orders/${orderId}`));
+  return confirm ? kb.text(t(lang, "btn.adm_confirm"), `adm:confirm:${orderId}`) : kb;
+}
+
+function buttons(env: Env, lang: Lang, orderId: string, news: BuyerNews, ttn: string | null): InlineKeyboard {
   const kb = new InlineKeyboard();
   if (news === "expired") return kb.webApp(t(lang, "order.checkout_again"), webAppUrl(env, "/cart"));
   if (news === "completed") kb.webApp(t(lang, "order.again_button"), webAppUrl(env, `/orders/${orderId}`)).row();
+  if (news === "shipped" && ttn) kb.url(t(lang, "order.track"), trackingUrl(ttn)).row();
   return kb.webApp(t(lang, "order.open"), webAppUrl(env, `/orders/${orderId}`));
 }
 
@@ -40,10 +50,10 @@ function compose(env: Env, job: ScheduledJob, data: MessageData): { to: number; 
   if (!order || !tenant || !user || user.botBlocked) return null;
   const { lang, tgId: to } = user;
   if (job.kind === "adm_msg") {
-    return { to, text: teamCard(order, tenant, lang, news as TeamNews), keyboard: new InlineKeyboard().webApp(t(lang, "btn.adm_open"), webAppUrl(env, `/orders/${order.id}`)) };
+    return { to, text: teamCard(order, tenant, lang, news as TeamNews), keyboard: teamButtons(env, lang, order.id, news === "new" && order.status === "new") };
   }
   const paid = data.payments.some((p) => p.orderId === order.id && (p.status === "success" || p.status === "reversed"));
-  return { to, text: buyerCard(order, tenant, lang, env.DEFAULT_TIMEZONE, news as BuyerNews, paid), keyboard: buttons(env, lang, order.id, news as BuyerNews) };
+  return { to, text: buyerCard(order, tenant, lang, env.DEFAULT_TIMEZONE, news as BuyerNews, paid), keyboard: buttons(env, lang, order.id, news as BuyerNews, order.ttn) };
 }
 
 async function send(env: Env, db: Db, jobs: readonly ScheduledJob[], now: number, counter: Counter): Promise<void> {

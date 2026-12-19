@@ -12,6 +12,7 @@ import { Bone, Empty, Failed, GridSkeleton, Late } from "./components/States";
 import { TabBar } from "./components/TabBar";
 import { Toast } from "./components/Toast";
 import { closeApp, openTelegramLink, tg } from "./lib/telegram";
+import { Admin } from "./screens/admin/Admin";
 import { Cart } from "./screens/Cart";
 import { Catalog } from "./screens/Catalog";
 import { Checkout } from "./screens/Checkout";
@@ -105,6 +106,7 @@ function Screens() {
         <Route path="/orders/:id">{(p) => <Order id={p.id} key={p.id} />}</Route>
         <Route path="/profile" component={Profile} />
         <Route path="/about" component={About} />
+        <Route path="/admin/*?" component={Admin} />
         <Route>
           <Redirect to="/" replace />
         </Route>

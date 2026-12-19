@@ -1,6 +1,7 @@
 // API types shared by the Worker and the Mini App, and the zod schemas of stored JSON and request bodies.
 import { z } from "zod";
-import type { ErrorCode, Lang, Mode, OrderStatus, PaymentFailure, PaymentMethod, PaymentStatus, PromoReason, Role, Unit } from "./constants";
+import { CANCEL_REASONS, DEMO_VIEWS, MAX_STOCK } from "./constants";
+import type { DemoView, ErrorCode, Lang, Mode, OrderStatus, PaymentFailure, PaymentMethod, PaymentStatus, PromoReason, Role, Unit } from "./constants";
 
 export type {
   AdminSection,
@@ -111,6 +112,8 @@ export interface MeDto {
   role: Role | null;
   /** May open the admin part: a member of the team, or any visitor of the demo. */
   staff: boolean;
+  /** Demo: whose eyes the visitor looks through; null in production. */
+  demoView: DemoView | null;
   shopName: string;
   onboarded: boolean;
   newsOptIn: boolean;
@@ -356,6 +359,71 @@ export interface ReorderDto {
   prices: PriceChange[];
   cart: CartDto;
 }
+
+// ── Admin (06-architecture §7.4) ─────────────────────────────────────────────
+
+export const demoViewSchema = z.object({ view: z.enum(DEMO_VIEWS) });
+
+export interface AdminHomeDto {
+  /** «Чекає на вас». */
+  waiting: { orders: number; questions: number; low: number };
+  /** For the owner only. */
+  today: { orders: number; revenue: number; average: number } | null;
+}
+
+/** A line of the list. */
+export interface AdminOrderRow {
+  id: string;
+  no: number;
+  status: OrderStatus;
+  contactName: string;
+  total: number;
+  /** Pieces. */
+  count: number;
+  createdAt: number;
+}
+
+export interface AdminOrdersDto {
+  orders: AdminOrderRow[];
+  next: string | null;
+  /** How many orders there are in every status; none = no key. */
+  counts: Partial<Record<OrderStatus, number>>;
+}
+
+export interface AdminOrderDto extends OrderDto {
+  version: number;
+  paid: boolean;
+  /** The money after a cancellation; null = nothing to return. */
+  refund: "pending" | "done" | "failed" | null;
+  /** The buyer's Telegram username, if there is one. */
+  username: string | null;
+  /** `by` — who of the team did it; null = the buyer or the shop itself. */
+  events: { status: OrderStatus; at: number; by: string | null }[];
+}
+
+export const moveOrderSchema = z.object({
+  to: z.enum(["confirmed", "shipped", "completed", "cancelled"]),
+  ttn: z.string().max(40).optional(),
+  reason: z.union([z.enum(CANCEL_REASONS), z.string().regex(/^other:\s*\S[\s\S]{0,199}$/)]).optional(),
+  version: z.number().int(),
+});
+
+export interface StockRowDto {
+  variantId: string;
+  productId: string;
+  nameUk: string;
+  nameEn: string;
+  labelUk: string;
+  labelEn: string;
+  image: string | null;
+  categoryId: string;
+  visible: boolean;
+  stock: number;
+  reserved: number;
+}
+
+/** `was` — the number on the manager's screen: a sale made meanwhile is not overwritten. */
+export const setStockSchema = z.object({ stock: z.number().int().min(0).max(MAX_STOCK), was: z.number().int() });
 
 // ── Nova Poshta ──────────────────────────────────────────────────────────────
 

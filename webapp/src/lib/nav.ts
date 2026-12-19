@@ -42,12 +42,13 @@ export function replace(to: string): void {
   navigate(to, { replace: true });
 }
 
-/** Opened by a deep link there is nothing to go back to: home. */
+/** Opened by a deep link there is nothing to go back to: home, and in the admin part one level up. */
 export function back(): void {
   if (depth > 0) history.back();
   else {
     direction = "back";
-    navigate("/", { replace: true });
+    const path = here().split("?")[0]!;
+    navigate(path.startsWith("/admin/") ? path.slice(0, path.lastIndexOf("/")) : "/", { replace: true });
   }
 }
 

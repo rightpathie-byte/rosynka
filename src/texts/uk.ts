@@ -11,6 +11,7 @@ export const uk = {
   "cmd.mia": "Запитати Мію",
   "cmd.help": "Допомога",
   "cmd.lang": "Мова / Language",
+  "cmd.admin": "Адмінка",
 
   "msg.start_back.text": "З поверненням, {first_name}!",
   "msg.start_back.order": "Замовлення {order_no}: {status_short}.",
@@ -79,6 +80,15 @@ export const uk = {
   "adm.mismatch": "⚠️ Банк повідомив про оплату {order_no} на іншу суму, ніж {total}. Замовлення не підтверджено — перевірте платіж у кабінеті monobank.",
   "pay.purpose": "Замовлення {order_no} у {shop_name}",
   "btn.adm_open": "Відкрити",
+  "btn.adm_confirm": "✅ Підтвердити",
+  "adm.confirmed_by": "Підтвердив {manager_name}, {time}",
+  "adm.already": "Замовлення {order_no} вже має статус «{status}».",
+  "order.track": "Відстежити",
+  "msg.admin.text": "Ваш демо-магазин: замовлення, товари, статистика, база знань Мії. Змінюйте сміливо — ці дані бачите лише ви.",
+  "btn.admin.demo": "⚙️ Увійти як адмін (демо)",
+  "adm.enter.text": "Замовлення й залишки магазину — в адмінці.",
+  "btn.admin": "⚙️ Відкрити адмінку",
+  "err.no_access": "Цей розділ доступний лише команді магазину.",
   "demo.manager": "<i>Демо: так отримає менеджер магазину.</i>",
 
   // MSG-START (F-B1)

@@ -1,12 +1,16 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "../src";
 import { botCommands } from "../src/bot/commands";
 import { startText } from "../src/bot/handlers/start";
+import { tellAbout } from "../src/bot/notify";
+import { clock } from "../src/core/clock";
 import { langFromTelegram, t } from "../src/core/i18n";
 import type { Env } from "../src/env";
 import { createTestDb, type TestDb } from "./helpers/d1";
 import { buy, NOW, productionShop, visit } from "./helpers/shop";
 import { setCartItem } from "../src/db/repos/carts";
+import { rawBatch } from "../src/db/batch";
+import { newsSql } from "../src/db/repos/jobs";
 import { findCustomer } from "../src/db/repos/customers";
 import { testEnv, WEBHOOK_SECRET } from "./helpers/env";
 import { startFakeTelegram, type FakeTelegram } from "./helpers/fakeTelegram";
@@ -18,6 +22,7 @@ beforeAll(async () => {
 });
 afterAll(() => tg.close());
 beforeEach(() => {
+  vi.restoreAllMocks();
   t1 = createTestDb();
   tg.calls.length = 0;
   tg.failWith = null;
@@ -81,6 +86,53 @@ describe("POST /bot/webhook", () => {
     tg.failWith = "Bad Request: chat not found";
     expect((await send(update(OLYA, "/start"))).status).toBe(200);
     expect(tg.calls).toHaveLength(1);
+  });
+});
+
+describe("/admin and «✅ Підтвердити»", () => {
+  const tap = (from: typeof OLYA, data: string) => ({
+    update_id: 2,
+    callback_query: { id: "cb", from: { is_bot: false, ...from }, chat_instance: "1", data, message: { message_id: 5, date: 1, chat: { id: from.id, type: "private", first_name: from.first_name }, text: "x" } },
+  });
+  const bodyOf = (method: string) => tg.calls.filter((c) => c.method === method).map((c) => c.body);
+
+  it("MSG-ADMIN opens the admin part; a stranger in a real shop is refused", async () => {
+    await send(update(OLYA, "/admin"));
+    expect(bodyOf("sendMessage")[0]).toMatchObject({ text: t("uk", "msg.admin.text"), reply_markup: { inline_keyboard: [[{ text: "⚙️ Увійти як адмін (демо)", web_app: { url: "https://shop.test/#/admin" } }]] } });
+    await productionShop(t1.db, [OLYA.id]);
+    await send(update(ANN, "/admin"), { MODE: "production" });
+    await send(update(OLYA, "/admin"), { MODE: "production" });
+    expect(bodyOf("sendMessage").slice(1).map((b) => b.text)).toEqual([t("en", "err.no_access"), t("uk", "adm.enter.text")]);
+  });
+
+  it("F-A2: the order is confirmed once, the message says who did it, the buyer is told", async () => {
+    vi.spyOn(clock, "now").mockReturnValue(NOW);
+    const v = await visit(t1.db, OLYA.id);
+    const order = await buy(t1.db, v, "v_calm_150", 1);
+    await rawBatch(t1.db, newsSql(v.tenant.id, order.id, { team: "new" }, NOW));
+    await tellAbout(testEnv({ TELEGRAM_API_ROOT: tg.apiRoot }), t1.db, { id: order.id, tenantId: v.tenant.id }, NOW);
+    const team = bodyOf("sendMessage").find((b) => String(b.text).includes("Нове замовлення"))!;
+    expect(team.reply_markup).toMatchObject({ inline_keyboard: [[{ text: "Відкрити", web_app: { url: `https://shop.test/#/admin/orders/${order.id}` } }, { text: "✅ Підтвердити", callback_data: `adm:confirm:${order.id}` }]] });
+    tg.calls.length = 0;
+
+    await send(tap(OLYA, `adm:confirm:${order.id}`));
+    const [edited] = bodyOf("editMessageText");
+    expect(edited!.text).toContain("Підтвердив Оля, 14:00");
+    expect((edited!.reply_markup as { inline_keyboard: unknown[][] }).inline_keyboard).toHaveLength(1);
+    expect((edited!.reply_markup as { inline_keyboard: unknown[][] }).inline_keyboard[0]).toHaveLength(1);
+    expect(bodyOf("sendMessage").map((b) => String(b.text).split("\n")[0])).toEqual(["<b>Замовлення № 1001 підтверджено</b>"]);
+
+    tg.calls.length = 0;
+    await send(tap(OLYA, `adm:confirm:${order.id}`));
+    expect(bodyOf("answerCallbackQuery")).toMatchObject([{ text: "Замовлення № 1001 вже має статус «Підтверджено».", show_alert: true }]);
+    expect(bodyOf("sendMessage")).toEqual([]);
+  });
+
+  it("AC-05: only the team of this shop confirms", async () => {
+    const order = await buy(t1.db, await visit(t1.db, OLYA.id), "v_calm_150", 1);
+    await send(tap(ANN, `adm:confirm:${order.id}`));
+    expect(bodyOf("answerCallbackQuery")).toMatchObject([{ text: t("en", "err.no_access") }]);
+    expect(t1.sqlite.prepare("select status from orders").get()).toEqual({ status: "new" });
   });
 });
 
@@ -149,7 +201,7 @@ describe("pure helpers", () => {
   });
 
   it("commands have descriptions in both languages", () => {
-    expect(botCommands("uk")).toContainEqual({ command: "start", description: "Почати" });
-    expect(botCommands("en")).toContainEqual({ command: "start", description: "Start" });
+    expect(botCommands("uk", "production")).toContainEqual({ command: "start", description: "Почати" });
+    expect(botCommands("en", "demo")).toContainEqual({ command: "start", description: "Start" });
   });
 });
