@@ -79,8 +79,9 @@ export function Autocomplete<T>({ label, error, disabled, value, min, queryKey, 
               <X size={18} strokeWidth={1.75} aria-hidden="true" />
             </button>
           )}
+          {/* As high as the space between a field in the middle and the keyboard. */}
           {ready && (
-            <ul role="listbox" className="mt-1.5 max-h-72 overflow-y-auto overscroll-contain rounded-lg border border-border bg-surface">
+            <ul role="listbox" className="mt-1.5 max-h-44 overflow-y-auto overscroll-contain rounded-lg border border-border bg-surface">
               {!data && isFetching && [0, 1, 2].map((i) => <li key={i} className="flex h-[52px] items-center px-4"><Bone className="h-4 w-2/3 rounded-sm" /></li>)}
               {data?.length === 0 && <li className="t-small px-4 py-3 text-text-2">{t("co.no_match")}</li>}
               {data?.map((item) => (

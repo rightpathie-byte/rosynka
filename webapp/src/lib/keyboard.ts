@@ -2,6 +2,7 @@
 // their place to the field, and the field comes into view (05-design §3).
 import { calm } from "./motion";
 import { createStore } from "./store";
+import { tg } from "./telegram";
 
 /** A text field has the focus on a device with an on-screen keyboard. */
 export const typing = createStore(false);
@@ -10,8 +11,16 @@ export const typing = createStore(false);
 const KEYBOARD_MIN = 150;
 /** Nobody told us that the page was resized: look at the field anyway. */
 const SETTLE_MS = 600;
+/** iPhone has surely finished its own movement; normally there is nothing left to do. */
+const NATIVE_MS = 1000;
 /** Twice as fast as the browser's own smooth scrolling. */
 const SCROLL_MS = 150;
+
+/**
+ * iPhone itself brings the field to the middle of what the keyboard leaves, in one 0.25 s movement. Any scrolling or
+ * animation of ours at that time pulls the page the other way, so there we only give it room and keep still.
+ */
+export const nativeReveal = tg?.platform === "ios" || /iPhone|iPad|iPod/.test(navigator.userAgent);
 
 const NOT_TYPED = ["button", "checkbox", "radio", "range", "submit", "file"];
 
@@ -19,34 +28,26 @@ export function isTextField(el: unknown): el is HTMLInputElement | HTMLTextAreaE
   return el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && !NOT_TYPED.includes(el.type));
 }
 
-/**
- * The page jumps at once, inside the tap itself, so the phone measures the field where it will stay and does not move
- * the page on its own. Then, before anything is drawn, the content starts from its old place and glides to the new one.
- */
-function glide(by: number): void {
-  const from = window.scrollY;
-  window.scrollTo(0, from + by);
-  const moved = window.scrollY - from;
-  if (calm() || moved === 0) return;
-  requestAnimationFrame(() => {
-    document.querySelector("main")?.animate([{ transform: `translateY(${moved}px)` }, { transform: "none" }], { duration: SCROLL_MS, easing: "cubic-bezier(.2,.8,.2,1)" });
-  });
+/** The page has jumped by `moved`; the content starts from its old place and glides to the new one. */
+function slide(moved: number): void {
+  if (nativeReveal || calm() || moved === 0) return;
+  document.querySelector("main")?.animate([{ transform: `translateY(${moved}px)` }, { transform: "none" }], { duration: SCROLL_MS, easing: "cubic-bezier(.2,.8,.2,1)" });
 }
 
-const isPicker = (el: Element) => el.getAttribute("role") === "combobox";
 /** Where the top of the screen ends for a field: its label and Telegram's header are above (index.css). */
 const edge = (el: Element) => parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
 
 /**
- * At the moment of the tap the field goes to a place near the top, where no keyboard reaches: the phone has no reason
- * to move the page itself, and there is one movement instead of two. A field with suggestions stands higher, so that
- * the list below it is seen. A field that is there already does not move.
+ * Android: at the moment of the tap the field goes to a place near the top, where no keyboard reaches, so there is one
+ * movement. A field that is there already does not move: from the city to the branch below it the page stays still.
  */
 function place(el: Element): void {
   const { top } = el.getBoundingClientRect();
   const min = edge(el);
-  if (top >= min && top <= min + (isPicker(el) ? 40 : 160)) return;
-  glide(top - min - (isPicker(el) ? 0 : 60));
+  if (top >= min && top <= min + 160) return;
+  const from = window.scrollY;
+  window.scrollTo(0, from + top - min - 60);
+  slide(window.scrollY - from);
 }
 
 /** The keyboard is up: is the field really seen? Usually yes, and nothing happens. */
@@ -56,7 +57,7 @@ function check(): void {
   if (el.closest("[role=dialog]")) return el.scrollIntoView({ block: "nearest" });
   const { top, bottom } = el.getBoundingClientRect();
   const height = window.visualViewport?.height ?? window.innerHeight;
-  if (top < edge(el) - 30 || bottom > height - 8 || (isPicker(el) && top > height * 0.4)) place(el);
+  if (top < edge(el) - 30 || bottom > height - 8) place(el);
 }
 
 export function watchKeyboard(): void {
@@ -69,8 +70,11 @@ export function watchKeyboard(): void {
   const set = (on: boolean) => {
     // Room to bring the last field of a page up. In pixels: the height of the window is about to change.
     if (on && !typing.get()) document.documentElement.style.setProperty("--typing-room", `${Math.round(window.innerHeight * 0.6)}px`);
+    const from = window.scrollY;
     typing.set(on);
     document.documentElement.toggleAttribute("data-typing", on);
+    // Without the room a page scrolled to its end moves down: smoothly, not with a jerk.
+    if (!on) slide(window.scrollY - from);
   };
 
   document.addEventListener("focusin", (e) => {
@@ -80,9 +84,9 @@ export function watchKeyboard(): void {
       open = false;
     }
     set(true);
-    if (!e.target.closest("[role=dialog]")) place(e.target);
+    if (!nativeReveal && !e.target.closest("[role=dialog]")) place(e.target);
     clearTimeout(timer);
-    timer = window.setTimeout(check, SETTLE_MS);
+    timer = window.setTimeout(check, nativeReveal ? NATIVE_MS : SETTLE_MS);
   });
   document.addEventListener("focusout", () => {
     // From one field to another the focus is nowhere for a moment.
@@ -95,6 +99,7 @@ export function watchKeyboard(): void {
     if (height() < full - KEYBOARD_MIN) {
       if (open) return;
       open = true;
+      if (nativeReveal) return; // the phone is still moving the page: the later check is enough
       clearTimeout(timer);
       timer = window.setTimeout(check, 50);
     } else if (open) {

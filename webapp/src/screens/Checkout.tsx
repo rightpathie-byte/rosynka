@@ -18,7 +18,7 @@ import { ask } from "../lib/dialog";
 import { codeOf, showError } from "../lib/errors";
 import { day, local, price } from "../lib/format";
 import { askMia, back, replace } from "../lib/nav";
-import { typing } from "../lib/keyboard";
+import { nativeReveal, typing } from "../lib/keyboard";
 import { payAt } from "../lib/pay";
 import { normalizePhone, showPhone } from "../lib/phone";
 import { promoText } from "../lib/promoText";
@@ -186,7 +186,7 @@ function FormView({ q, shop, form: f, stale, refresh }: { q: QuoteDto; shop: Sho
       haptic.error();
       requestAnimationFrame(() => {
         const first = root.current?.querySelector("[data-invalid]");
-        first?.querySelector("input")?.focus({ preventScroll: true });
+        first?.querySelector("input")?.focus({ preventScroll: !nativeReveal });
         // On a phone the focus itself brings the field into view (lib/keyboard).
         if (!typing.get()) first?.scrollIntoView({ block: "center", behavior: "smooth" });
       });
