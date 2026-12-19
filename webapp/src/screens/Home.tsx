@@ -1,0 +1,103 @@
+// S-HOME (05-design §5.1).
+import { Droplet, Heart, Search } from "lucide-react";
+import { useEffect } from "react";
+import { prefetchCatalog, useShop } from "../api/queries";
+import { Banners } from "../components/Banners";
+import { Button } from "../components/Button";
+import { Chip, ChipLine } from "../components/Chip";
+import { ProductGrid, ProductStrip } from "../components/ProductCard";
+import { Screen } from "../components/Screen";
+import { Bone, GridSkeleton, Load } from "../components/States";
+import { local } from "../lib/format";
+import { go, replace } from "../lib/nav";
+import { useT } from "../texts";
+import { resetFilters } from "./Catalog";
+
+function MiaBanner() {
+  const t = useT();
+  return (
+    <section className="relative flex min-h-[132px] justify-between overflow-hidden rounded-lg bg-accent-soft p-5 text-on-accent-soft">
+      <div className="flex max-w-[62%] flex-col items-start justify-between gap-4">
+        <h2 className="t-h2">{t("home.mia")}</h2>
+        <Button small onClick={() => replace("/mia")}>
+          {t("mia.ask")}
+        </Button>
+      </div>
+      <div className="flex size-24 items-center justify-center self-center rounded-full rounded-bl-md bg-surface text-accent" aria-hidden="true">
+        <Droplet size={40} strokeWidth={1.25} />
+      </div>
+    </section>
+  );
+}
+
+export function Home() {
+  const t = useT();
+  const shop = useShop();
+  useEffect(() => void prefetchCatalog(), []);
+  return (
+    <Screen
+      tab
+      title={shop.data?.name ?? t("shop.name")}
+      aside={
+        <button type="button" aria-label={t("a11y.fav")} onClick={() => go("/favorites")} className="flex size-11 items-center justify-center rounded-lg bg-surface">
+          <Heart size={20} strokeWidth={1.75} aria-hidden="true" />
+        </button>
+      }
+    >
+      <div className="flex flex-col gap-5">
+        <button type="button" onClick={() => go("/search")} className="t-body flex h-[46px] w-full items-center gap-2.5 rounded-md bg-surface px-4 text-text-2">
+          <Search size={18} strokeWidth={1.75} aria-hidden="true" />
+          {t("home.search")}
+        </button>
+        <Load
+          query={shop}
+          skeleton={
+            <>
+              <Bone className="aspect-[2/1] rounded-lg" />
+              <Bone className="h-[132px] rounded-lg" />
+              <GridSkeleton n={4} />
+            </>
+          }
+        >
+          {({ banners, categories, hits, fresh }) => (
+            <>
+              <Banners banners={banners} />
+              <MiaBanner />
+              <nav aria-label={t("home.categories")}>
+                <ChipLine>
+                  {categories.map((c) => (
+                    <Chip key={c.id} onClick={() => openCategory(c.id)}>
+                      {local(c, "name", t.lang)}
+                    </Chip>
+                  ))}
+                </ChipLine>
+              </nav>
+              {hits.length > 0 && (
+                <section id="hits">
+                  <header className="mb-2.5 flex items-baseline justify-between">
+                    <h2 className="t-h2">{t("home.hits")}</h2>
+                    <button type="button" className="t-body -my-2 py-2 pl-4 text-accent" onClick={() => openCategory(null)}>
+                      {t("home.all")}
+                    </button>
+                  </header>
+                  <ProductGrid products={hits} categories={categories} />
+                </section>
+              )}
+              {fresh.length > 0 && (
+                <section>
+                  <h2 className="t-h2 mb-2.5">{t("home.fresh")}</h2>
+                  <ProductStrip products={fresh} categories={categories} />
+                </section>
+              )}
+            </>
+          )}
+        </Load>
+      </div>
+    </Screen>
+  );
+}
+
+function openCategory(id: string | null): void {
+  resetFilters();
+  replace(id ? `/catalog/${id}` : "/catalog");
+}

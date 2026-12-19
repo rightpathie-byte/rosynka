@@ -3,13 +3,13 @@ import { createRoot } from "react-dom/client";
 import "./index.css";
 import { App } from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
-import { routeFromHash } from "./lib/launch";
-import { initTelegram, telegramReady } from "./lib/telegram";
+import { routeFromHash, routeFromStart } from "./lib/launch";
+import { initTelegram, startParam, telegramReady } from "./lib/telegram";
 import { getLang } from "./texts";
 import { applyTelegramTheme } from "./theme/applyTelegramTheme";
 
 // telegram-web-app.js has already read its launch params from the hash; leave only our route there.
-history.replaceState(null, "", `${location.pathname}${location.search}#${routeFromHash(location.hash)}`);
+history.replaceState(null, "", `${location.pathname}${location.search}#${routeFromStart(startParam()) ?? routeFromHash(location.hash)}`);
 document.documentElement.lang = getLang();
 initTelegram(applyTelegramTheme);
 

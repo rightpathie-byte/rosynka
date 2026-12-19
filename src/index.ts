@@ -2,12 +2,16 @@
 // Everything else (the Mini App) is served from static assets — see "assets" in wrangler.jsonc.
 import { BotError, webhookCallback } from "grammy";
 import { Hono } from "hono";
+import { api } from "./api";
+import { payWebhook } from "./api/payWebhook";
 import { createBot } from "./bot";
+import { clock } from "./core/clock";
 import { safeEqual } from "./core/crypto";
 import { ApiError, errorResponse } from "./core/http/errors";
 import { logError } from "./core/log";
 import { payReturnPage } from "./core/pay/returnPage";
 import type { Env } from "./env";
+import { runScheduled } from "./scheduler";
 
 export const app = new Hono<{ Bindings: Env }>();
 
@@ -32,9 +36,10 @@ app.post("/bot/webhook", async (c) => {
 
 // The page the bank returns the buyer to (08-payments).
 app.get("/pay/return", payReturnPage);
+app.post("/pay/:provider/webhook", payWebhook);
 
-// Mini App API (06-architecture §7): routes are added from stage 2.
-app.all("/api/*", () => errorResponse("NOT_FOUND"));
+// Mini App API (06-architecture §7).
+app.route("/api", api);
 
 // Anything else that reached the Worker code (e.g. GET /bot/webhook) — not found.
 app.all("*", (c) => c.text("not found", 404));
@@ -47,6 +52,6 @@ app.onError((err, c) => {
 
 export default {
   fetch: (req, env, ctx) => app.fetch(req, env, ctx),
-  // One cron `* * * * *` (docs/06-architecture.md §8.3). The job queue arrives in stage 5; until then an empty minute.
-  async scheduled() {},
+  // One cron `* * * * *` (docs/06-architecture.md §8.3).
+  scheduled: (_event, env) => runScheduled(env, clock.now()),
 } satisfies ExportedHandler<Env>;

@@ -4,15 +4,21 @@ import { botCommands } from "../src/bot/commands";
 import { startText } from "../src/bot/handlers/start";
 import { langFromTelegram, t } from "../src/core/i18n";
 import type { Env } from "../src/env";
+import { createTestDb, type TestDb } from "./helpers/d1";
+import { buy, NOW, productionShop, visit } from "./helpers/shop";
+import { setCartItem } from "../src/db/repos/carts";
+import { findCustomer } from "../src/db/repos/customers";
 import { testEnv, WEBHOOK_SECRET } from "./helpers/env";
 import { startFakeTelegram, type FakeTelegram } from "./helpers/fakeTelegram";
 
 let tg: FakeTelegram;
+let t1: TestDb;
 beforeAll(async () => {
   tg = await startFakeTelegram();
 });
 afterAll(() => tg.close());
 beforeEach(() => {
+  t1 = createTestDb();
   tg.calls.length = 0;
   tg.failWith = null;
 });
@@ -37,7 +43,7 @@ function update(from: typeof OLYA, text: string, chatType = "private") {
 function send(body: unknown, over: Partial<Env> = {}, secret: string | null = WEBHOOK_SECRET) {
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   if (secret !== null) headers["X-Telegram-Bot-Api-Secret-Token"] = secret;
-  return app.request("/bot/webhook", { method: "POST", headers, body: JSON.stringify(body) }, testEnv({ TELEGRAM_API_ROOT: tg.apiRoot, ...over }));
+  return app.request("/bot/webhook", { method: "POST", headers, body: JSON.stringify(body) }, testEnv({ TELEGRAM_API_ROOT: tg.apiRoot, DB: t1.d1 as unknown as D1Database, ...over }));
 }
 
 describe("POST /bot/webhook", () => {
@@ -59,6 +65,7 @@ describe("POST /bot/webhook", () => {
   });
 
   it("/start in English, production: no demo line", async () => {
+    await productionShop(t1.db);
     await send(update(ANN, "/start"), { MODE: "production" });
     expect(tg.calls[0]?.body.text).toBe(t("en", "msg.start.text", { first_name: "Ann" }));
   });
@@ -77,11 +84,50 @@ describe("POST /bot/webhook", () => {
   });
 });
 
+describe("commands", () => {
+  const texts = () => tg.calls.map((c) => c.body.text);
+
+  it("/shop, /orders, /mia, /help answer with a button to their screen; ?start=orders too", async () => {
+    const screens: Record<string, string> = { "/shop": "https://shop.test/", "/orders": "https://shop.test/#/orders", "/mia": "https://shop.test/#/mia", "/help": "https://shop.test/", "/start orders": "https://shop.test/#/orders" };
+    for (const [command, url] of Object.entries(screens)) {
+      tg.calls.length = 0;
+      await send(update(OLYA, command));
+      expect(tg.calls, command).toHaveLength(1);
+      expect(tg.calls[0]!.body.reply_markup, command).toMatchObject({ inline_keyboard: [[{ web_app: { url } }]] });
+    }
+    await send(update(OLYA, "/help"));
+    expect(texts().at(-1)).toContain("<b>Rosynka</b> у Telegram.");
+  });
+
+  it("/lang: the choice stays and every next answer follows it", async () => {
+    await send(update(OLYA, "/lang"));
+    expect(tg.calls[0]!.body.reply_markup).toEqual({ inline_keyboard: [[{ text: "Українська", callback_data: "lang:uk" }, { text: "English", callback_data: "lang:en" }]] });
+    const from = { is_bot: false, ...OLYA };
+    await send({ update_id: 2, callback_query: { id: "1", from, chat_instance: "1", data: "lang:en", message: { message_id: 1, date: 1, chat: { id: 42, type: "private", first_name: "Оля" }, text: "x" } } });
+    expect(tg.calls.map((c) => c.method).slice(1)).toEqual(["answerCallbackQuery", "editMessageText"]);
+    expect(texts().at(-1)).toBe("Done, English it is.");
+    await send(update(OLYA, "/shop"));
+    expect(texts().at(-1)).toBe("Catalog, cart and checkout are in the app.");
+  });
+
+  it("/start again → MSG-START-BACK with the order on its way and the cart", async () => {
+    await send(update(OLYA, "/start"));
+    await send(update(OLYA, "/start"));
+    expect(texts()[1]).toBe("З поверненням, Оля!");
+    const v = await visit(t1.db, OLYA.id);
+    await buy(t1.db, v, "v_calm_150", 1);
+    const customer = (await findCustomer(t1.db, v.tenant.id, OLYA.id))!;
+    await setCartItem(t1.db, v.tenant.id, customer.id, "v_calm_150", 2, NOW);
+    await send(update(OLYA, "/start"));
+    expect(texts()[2]).toBe("З поверненням, Оля!\nЗамовлення № 1001: прийнято.\nУ кошику чекають 2 товари.");
+  });
+});
+
 describe("other Worker paths", () => {
   it("unknown → 404, the API with an error code", async () => {
     expect((await app.request("/bot/webhook", {}, testEnv())).status).toBe(404);
     const api = await app.request("/api/nothing", {}, testEnv());
-    expect([api.status, await api.json()]).toEqual([404, { error: { code: "NOT_FOUND" } }]);
+    expect([api.status, await api.json()]).toEqual([401, { error: { code: "UNAUTHORIZED" } }]);
   });
 
   it("/pay/return leads back to the Mini App and takes nothing strange from the address", async () => {

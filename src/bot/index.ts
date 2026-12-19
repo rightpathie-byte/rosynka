@@ -1,6 +1,7 @@
 // The Telegram bot (grammY, webhook mode) — 06-architecture §8.2.
 import { Bot } from "grammy";
 import type { Env } from "../env";
+import { registerCommands } from "./handlers/commands";
 import { registerStart } from "./handlers/start";
 
 type BotInfo = NonNullable<ConstructorParameters<typeof Bot>[1]>["botInfo"];
@@ -31,5 +32,6 @@ export function createBot(env: Env): Bot {
   // Only private chats with people: groups and channels get no answers.
   const people = bot.filter((ctx) => ctx.chat?.type === "private" && ctx.from !== undefined);
   registerStart(people, env);
+  registerCommands(people, env);
   return bot;
 }

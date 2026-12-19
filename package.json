@@ -15,7 +15,8 @@
     "db:migrate:remote": "npm run cf:check && wrangler d1 migrations apply rosynka-db --remote",
     "deploy": "npm run cf:check && npm run build:webapp && wrangler deploy",
     "setup:bot": "tsx scripts/setup-bot.ts",
-    "cf:check": "tsx scripts/check-account.ts"
+    "cf:check": "tsx scripts/check-account.ts",
+    "init-shop": "tsx scripts/init-shop.ts"
   },
   "dependencies": {
     "@date-fns/tz": "^1.5.0",

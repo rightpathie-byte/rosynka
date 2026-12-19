@@ -131,12 +131,12 @@
 
 | Дані | Де живуть у демо | Записів у D1 |
 |---|---|---|
-| Каталог, фото, база знань, промокоди, банери | У коді `src/presets/cosmetics.ts`, поки адмін нічого не змінив у цьому розділі. Перша зміна копіює **лише цей розділ** (наприклад, «товари» або «база знань») у D1 одним атомарним batch; позначка `tenants.materialized` — бітова маска розділів | 0, або 30–150 один раз на розділ |
+| Каталог, фото, база знань, промокоди, банери | У коді `src/presets/cosmetics.ts`, поки адмін нічого не змінив у цьому розділі. Перша зміна копіює **лише цей розділ** (наприклад, «товари» або «база знань») у D1 одним атомарним batch; позначка `tenants.materialized` — бітова маска розділів | 0, або один раз на розділ: «товари» — 422 (виміряно, рішення 62), інші — десятки |
 | Залишки | Пресет + таблиця `stock_overrides (tenant_id, variant_id, stock, reserved)` — лише змінені варіанти | 1–2 на покупку |
 | Історія замовлень для статистики (30 днів, ~45 замовлень), приклади діалогів з Мією | Генерує `shop/demo/synthetic.ts` детерміновано з `(tenant.seed, дата)` — не зберігається | 0 |
 | Дії адміна над синтетичним замовленням (статус, ТТН, скасування) | `demo_overrides (tenant_id, ref_id, data)` | 1–2 на дію |
 | Замовлення, кошик, діалоги відвідувача | Звичайні таблиці | ~15–25 на замовлення, ~6 на обмін з Мією |
-| Tenant, membership, покупець | Звичайні таблиці | ~8 при першому вході |
+| Tenant, користувач, membership | Звичайні таблиці | 7 при першому вході; покупець — ще 3 з першою дією (рішення 59) |
 
 **Оцінка бюджету:** перший вхід + кошик + 1–2 замовлення + 5 питань Мії + кілька дій в адмінці ≈ 100–130 записаних рядків. Ліміт нових пісочниць на добу — **400** (≈ 50 000 рядків), решта — на повторні візити. Точне число міряємо тестом DM-06 (як у Slotiva) на етапі «демо-режим» і переносимо в `00-decisions.md`.
 
@@ -156,6 +156,8 @@
 
 ### 6.1 Таблиці
 
+Ключ таблиць каталогу (`categories`, `products`, `product_images`, `variants`, `banners`, `promo_codes`, `kb_articles`) — (`tenant_id`, `id`), рішення 57. `tenant_id` є і в дочірніх таблицях, де його не вказано нижче, — рішення 58.
+
 **Ядро**
 
 | Таблиця | Колонки | Індекси |
@@ -174,7 +176,7 @@
 | Таблиця | Колонки | Індекси |
 |---|---|---|
 | `categories` | `id`, `tenant_id`, `name_uk`, `name_en`, `icon`, `tint`, `sort` | (`tenant_id`, `sort`) |
-| `products` | `id`, `tenant_id`, `category_id`, `name_uk`, `name_en`, `short_uk`, `short_en`, `desc_uk`, `desc_en`, `usage_uk`, `usage_en`, `ingredients` (JSON `[{name, role_uk, role_en}]`), `cautions_uk`, `cautions_en`, `skin_types` (int, бітова маска), `concerns` (int, бітова маска), `badges` (int: hit, new), `visible`, `popularity`, `sort`, `search_text` (нормалізований uk+en для пошуку), `created_at`, `updated_at`, `version` | (`tenant_id`, `category_id`, `visible`), (`tenant_id`, `popularity`) |
+| `products` | `id`, `tenant_id`, `category_id`, `name_uk`, `name_en`, `short_uk`, `short_en`, `desc_uk`, `desc_en`, `usage_uk`, `usage_en`, `ingredients` (JSON `[{name, name_en, role_uk, role_en}]`), `cautions_uk`, `cautions_en`, `skin_types` (int, бітова маска), `concerns` (int, бітова маска), `badges` (int: hit, new), `visible`, `popularity`, `sort`, `search_text` (нормалізований uk+en для пошуку), `created_at`, `updated_at`, `version` | (`tenant_id`, `category_id`, `visible`), (`tenant_id`, `popularity`) |
 | `product_images` | `id`, `tenant_id`, `product_id`, `sort`, `src` (шлях статики або `tg:<file_id>` або `r2:<key>`), `w`, `h` | (`product_id`, `sort`) |
 | `variants` | `id`, `tenant_id`, `product_id`, `label_uk`, `label_en`, `amount` (число), `unit` (ml/g/pcs), `price`, `old_price`, `stock`, `reserved`, `sku`, `sort` | (`product_id`, `sort`) |
 | `stock_overrides` | демо: `tenant_id`, `variant_id`, `stock`, `reserved` | PK (`tenant_id`, `variant_id`) |
@@ -192,7 +194,7 @@
 | `orders` | `id`, `tenant_id`, `no` (int, наскрізний у межах tenant), `customer_id`, `status`, `payment_method` (online/cod), `items_total`, `discount`, `delivery_cost`, `total`, `promo_code`, `contact_name`, `phone`, `delivery` (JSON: тип, місто й відділення НП з `ref`, або самовивіз), `comment`, `ttn`, `cancel_reason`, `hold_until`, `created_at`, `updated_at`, `version` | (`tenant_id`, `status`, `created_at`), (`customer_id`, `created_at`), unique (`tenant_id`, `no`), (`status`, `hold_until`) |
 | `order_items` | `order_id`, `variant_id`, `product_id`, `name_uk`, `name_en`, `label_uk`, `label_en`, `price`, `qty`, `image` | PK (`order_id`, `variant_id`) |
 | `order_events` | `id`, `order_id`, `status`, `by_tg_id`, `note`, `at` | (`order_id`, `at`) |
-| `payments` | як Slotiva: `id`, `tenant_id`, `order_id`, `provider`, `invoice_id`, `status`, `amount`, `page_url`, `failure_reason`, `refund_status`, `created_at`, `updated_at` | unique (`provider`, `invoice_id`), (`status`, `updated_at`) |
+| `payments` | як Slotiva: `id`, `tenant_id`, `order_id`, `provider`, `invoice_id`, `status`, `amount`, `page_url`, `failure_reason`, `provider_modified_at`, `checked_at`, `refunded`, `refund_ext_ref`, `refund_status`, `created_at`, `updated_at` | unique (`provider`, `invoice_id`), (`status`, `updated_at`), (`order_id`), частковий на незавершені повернення |
 | `payment_events` | як Slotiva: `provider`, `invoice_id`, `modified_at`, `status`, `received_at` (ідемпотентність вебхуків) | PK (`provider`, `invoice_id`, `modified_at`, `status`) |
 | `promo_uses` | `promo_id`, `customer_id`, `order_id`, `at` | PK (`promo_id`, `order_id`); (`promo_id`, `customer_id`) |
 
@@ -240,8 +242,8 @@
 |---|---|---|
 | `GET /api/me` | Профіль, мова, роль, демо-стан, лічильник кошика, онбординг пройдено | Перший виклик Mini App; створює пісочницю в демо |
 | `PATCH /api/me` | Мова, ім'я, телефон, `news_opt_in`, `onboarded` | |
-| `GET /api/shop` | Категорії, банери, хіти, новинки, налаштування (поріг доставки, самовивіз) | `Cache-Control: private, max-age=60` + ETag |
-| `GET /api/catalog` | **Увесь видимий каталог компактно** (товари + варіанти + ціни + залишки + мініатюри) | Для клієнтського пошуку й фільтрів (≤ 2 000 товарів, `shop/search.ts`); ETag за `max(updated_at)` |
+| `GET /api/shop` | Категорії, банери, хіти, новинки, налаштування (поріг доставки, самовивіз) | `no-cache` + ETag за вмістом |
+| `GET /api/catalog` | **Увесь видимий каталог компактно** (товари + варіанти + ціни + залишки + мініатюри) | Для клієнтського пошуку й фільтрів (≤ 2 000 товарів, `shop/search.ts`); `no-cache` + ETag за вмістом |
 | `GET /api/products/:id` | Повна картка товару | |
 | `GET/PUT/DELETE /api/favorites[/:productId]` | Обране | |
 | `GET /api/cart` | Кошик з актуальними цінами, залишками, промокодом, підсумком | |
@@ -249,9 +251,11 @@
 | `PUT /api/cart/promo {code}` / `DELETE` | Промокод | `PROMO_INVALID` з причиною |
 | `POST /api/cart/reorder/:orderId` | Повторити замовлення | Повертає різницю (`T-REORDER-DIFF`) |
 | `POST /api/checkout/quote` | Перевірка перед оформленням: залишки, ціни, промокод, доставка, строк | `OUT_OF_STOCK` / `PRICE_CHANGED` / `PROMO_INVALID` |
-| `POST /api/checkout {contact, delivery, payment, comment, quoteHash}` | Створити замовлення; для онлайн — рахунок mono, `pageUrl` | `quoteHash` гарантує, що покупець погодився саме з цією сумою (E-02) |
+| `POST /api/checkout {contact, delivery, payment, comment, quoteHash}` | Створити замовлення; для онлайн — рахунок mono; відповідь `{order, payUrl}` (`payUrl: null` — сторінка оплати не відкрилась) | `quoteHash` гарантує, що покупець погодився саме з цією сумою (E-02) |
 | `GET /api/orders` / `GET /api/orders/:id` | Мої замовлення / деталі (з подіями) | |
-| `POST /api/orders/:id/pay` | Новий рахунок для `pending_payment` | |
+| `POST /api/orders/:id/pay` | `payUrl` відкритого або нового рахунка для `pending_payment` | ≤ 5 рахунків на замовлення, не частіше ніж раз на 10 с |
+| `GET /api/orders/:id/payment` | Стан оплати для S-PAY-WAIT (опитування раз на 3 с) | mono питаємо не частіше ніж раз на 5 с |
+| `POST /api/orders/:id/cod` | Перейти на оплату при отриманні | Лише поки товар зарезервовано |
 | `POST /api/orders/:id/cancel` | Скасувати до `confirmed` | `ORDER_NOT_CANCELLABLE` |
 | `GET /api/delivery/cities?q=` · `GET /api/delivery/warehouses?city=&q=` | Проксі Нової пошти | §11 |
 
@@ -316,8 +320,9 @@
 | Що | Коли | Ліміт за запуск |
 |---|---|---|
 | Черга `scheduled_jobs` (`pending AND run_at <= now`): повідомлення про статуси, нагадування про кошик, `sheets_sync`, таймаут передачі людині (24 год), пакети розсилки | щохвилини | ≤ 16 завдань (≤ 50 підзапитів) |
-| Протермінування `pending_payment` з `hold_until < now` → `expired`, зняття резерву, MSG-ORDER-EXPIRED | щохвилини | одним UPDATE + завдання |
+| Протермінування `pending_payment` з `hold_until < now` → `expired`, зняття резерву, товари назад у кошик, MSG-ORDER-EXPIRED | щохвилини | ≤ 5 замовлень, кожне спершу звіряється з mono |
 | Звірка «зависших» оплат (> 2 хв без вебхука) | щохвилини | ≤ 5 запитів до mono |
+| Незавершені повернення (> 2 хв без новин) | щохвилини | ≤ 5 |
 | Покинуті кошики (оновлені 2 год тому, без замовлення, згода є, `reminded_at` порожнє) → завдання `cart_remind` | раз на 5 хв | ≤ 20 кошиків |
 | Розсилка: наступний пакет | щохвилини, поки є активна | ≤ 25 повідомлень (Telegram — до 30/с, підзапити — 50) → ~1 500 на годину |
 | Звіт розробнику за вчора (ліміти D1, помилки, нові пісочниці) | з 09:00 за Києвом, раз на добу | 6 підзапитів |
@@ -325,7 +330,7 @@
 
 **Ідемпотентність** — як у Slotiva: завдання береться `UPDATE … SET status='done' WHERE id=? AND status='pending'`, надсилається лише при `changes = 1`; unique (`kind`, `ref_id`); повтор лише при явній відмові Telegram (429, 5xx), до 5 спроб; `sheets_sync` — «оренда» з `run_at + 5 хв`.
 
-**Коли створюються завдання:** зміна статусу замовлення → `order_msg:<orderId>:<status>` + `sheets_sync`; оплата → `order_msg` + `adm_new_order`; передача людині → `handover_timeout` (+24 год); розсилка → `broadcast:<id>` (переплановується, поки не завершено).
+**Коли створюються завдання:** зміна статусу або оплата → у тому ж batch `order_msg` (ref `<orderId>:<новина>`) і `adm_msg` (ref `<orderId>:<новина>:<tgId>`) + `sheets_sync` (етап 7); передача людині → `handover_timeout` (+24 год); розсилка → `broadcast:<id>` (переплановується, поки не завершено).
 
 ## 9. Фото товарів
 

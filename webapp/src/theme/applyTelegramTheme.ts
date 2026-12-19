@@ -18,6 +18,8 @@ export function applyTelegramTheme(): void {
   document.documentElement.dataset.mode = colorScheme();
   paintTelegramChrome({
     bg: tokenHex("--bg"),
+    surface: tokenHex("--surface"),
+    text: tokenHex("--text"),
     ctaBg: tokenHex("--accent"),
     ctaText: tokenHex("--on-accent"),
     idleBg: tokenHex("--surface-2"),

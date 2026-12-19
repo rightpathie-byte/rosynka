@@ -1,6 +1,6 @@
 // The payment provider interface (08-payments). The rest of the code knows only this file: which bank is behind it
 // is decided by PAYMENT_PROVIDER.
-import type { PaymentStatus } from "../../../shared/types";
+import type { PaymentFailure, PaymentStatus } from "../../../shared/types";
 import type { Env } from "../../env";
 import { monoProvider } from "./mono";
 
@@ -23,7 +23,7 @@ export interface ProviderState {
   ccy: number;
   /** Unix ms — to drop events older than what we know. */
   modifiedAt: number;
-  failureReason?: string;
+  failure?: PaymentFailure;
   /** Refunds the provider knows about. */
   refunds: ProviderRefund[];
 }
@@ -35,6 +35,8 @@ export interface PaymentProvider {
     paymentId: string;
     amountMinor: number;
     description: string;
+    /** What is bought; `sumMinor` — one piece. */
+    basket?: { name: string; qty: number; sumMinor: number; code: string }[];
     redirectUrl: string;
     webhookUrl: string;
     validitySec: number;
@@ -62,6 +64,6 @@ export class ProviderError extends Error {
 }
 
 /** null = online payments are not configured. */
-export function paymentProvider(env: Pick<Env, "PAYMENT_PROVIDER" | "MONO_TOKEN">): PaymentProvider | null {
-  return env.PAYMENT_PROVIDER === "mono" && env.MONO_TOKEN ? monoProvider(env.MONO_TOKEN) : null;
+export function paymentProvider(env: Pick<Env, "PAYMENT_PROVIDER" | "MONO_TOKEN" | "MONO_API_URL">): PaymentProvider | null {
+  return env.PAYMENT_PROVIDER === "mono" && env.MONO_TOKEN ? monoProvider(env.MONO_TOKEN, env.MONO_API_URL || undefined) : null;
 }

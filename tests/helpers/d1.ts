@@ -4,7 +4,8 @@
 //
 // + Written-rows counter (for DM-06). D1 bills every changed row AND every index entry it touches, so a
 //   statement that changes N rows and K indexes (incl. the automatic ones for text PK / UNIQUE) is counted as
-//   N × (1 + K). An UPDATE changes only the indexes over the columns it sets.
+//   N × (1 + K). An UPDATE changes only the indexes over the columns it sets, a DELETE is billed without its indexes,
+//   and an upsert is an INSERT or an UPDATE row by row. Compared with meta.rows_written of a local D1 (stage 2).
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
@@ -12,7 +13,9 @@ import { getDb, type Db } from "../../src/db/client";
 
 const WRITE_RE = /^\s*(?:insert(?:\s+or\s+\w+)?\s+into|update(?:\s+or\s+\w+)?|delete\s+from)\s+["`]?(\w+)/i;
 
-/** Partial indexes a freshly inserted row never fits (filled in together with the schema). */
+const UPSERT_RE = /\bon\s+conflict\b[\s\S]*\bdo\s+update\s+set\b/i;
+
+/** Partial indexes a freshly inserted row never fits; none so far. */
 const NOT_ON_INSERT = new Set<string>();
 
 export interface WriteCounter {
@@ -44,10 +47,12 @@ class Statement {
   exec(arrays = false): { rows: Record<string, unknown>[]; changes: number } {
     const s = this.t.sqlite.prepare(this.sql);
     if (arrays) s.setReturnArrays(true);
+    const upsert = UPSERT_RE.test(this.sql);
+    const rowsBefore = upsert ? this.t.rowCount(this.sql) : 0;
     const before = this.t.totalChanges();
     const rows = s.columns().length > 0 ? (s.all(...this.params) as Record<string, unknown>[]) : (s.run(...this.params), []);
     const changes = this.t.totalChanges() - before;
-    this.t.countWrite(this.sql, changes);
+    this.t.countWrite(this.sql, changes, upsert ? this.t.rowCount(this.sql) - rowsBefore : null);
     return { rows, changes };
   }
 
@@ -90,11 +95,11 @@ class Harness {
     return Number((this.changesStmt.get() as { n: number }).n);
   }
 
-  /**
-   * D1 bills an index only when the write changes it: an UPDATE — the indexes over its SET columns (or, for a partial
-   * index, over the columns of its condition); an INSERT or DELETE — all of them except the one a new row never fits.
-   */
-  private touchedIndexes(table: string, sql: string): number {
+  rowCount(sql: string): number {
+    return Number((this.sqlite.prepare(`select count(*) as n from "${WRITE_RE.exec(sql)![1]!}"`).get() as { n: number }).n);
+  }
+
+  private indexesOf(table: string) {
     let list = this.indexes.get(table);
     if (!list) {
       const rows = this.sqlite.prepare(`select l.name, l.partial, m.sql from pragma_index_list('${table}') l left join sqlite_master m on m.name = l.name`).all() as { name: string; partial: number; sql: string | null }[];
@@ -105,18 +110,24 @@ class Harness {
       }));
       this.indexes.set(table, list);
     }
-    const set = /^\s*update\s+\S+\s+set\s+([\s\S]*?)(?:\bwhere\b|$)/i.exec(sql)?.[1];
-    if (set === undefined) return list.filter((i) => i.onInsert).length;
-    const changed = [...set.matchAll(/(?:^|,)\s*"?(\w+)"?\s*=/g)].map((m) => m[1]!);
-    return list.filter((i) => changed.some((c) => i.columns.includes(c) || new RegExp(`\\b${c}\\b`).test(i.where))).length;
+    return list;
   }
 
-  countWrite(sql: string, changes: number): void {
+  /** Indexes over the columns a SET list changes (or, for a partial index, over the columns of its condition). */
+  private indexesSet(table: string, set: string): number {
+    const changed = [...set.matchAll(/(?:^|,)\s*"?(\w+)"?\s*=/g)].map((m) => m[1]!);
+    return this.indexesOf(table).filter((i) => changed.some((c) => i.columns.includes(c) || new RegExp(`\\b${c}\\b`).test(i.where))).length;
+  }
+
+  /** `inserted`: for an upsert, how many of the changed rows are new; null for any other statement. */
+  countWrite(sql: string, changes: number, inserted: number | null): void {
     if (changes <= 0) return;
     const table = WRITE_RE.exec(sql)?.[1];
     if (!table) return;
-    const k = this.touchedIndexes(table, sql);
-    const rows = changes * (1 + k);
+    const set = /\bset\s+([\s\S]*?)(?:\bwhere\b|\breturning\b|$)/i.exec(sql.replace(/^[\s\S]*\bdo\s+update\b/i, ""))?.[1] ?? "";
+    const added = /^\s*insert/i.test(sql) ? (inserted ?? changes) : 0;
+    const perUpdate = /^\s*delete/i.test(sql) ? 1 : 1 + this.indexesSet(table, set);
+    const rows = added * (1 + this.indexesOf(table).filter((i) => i.onInsert).length) + (changes - added) * perUpdate;
     this.written.total += rows;
     this.written.byTable[table] = (this.written.byTable[table] ?? 0) + rows;
   }

@@ -11,6 +11,15 @@ export function routeFromHash(hash: string): string {
   return path || "/";
 }
 
+/** `?startapp=` (04-flows §1) → route; null = nothing we know. */
+export function routeFromStart(param: string | null): string | null {
+  if (param === "cart") return "/cart";
+  if (param === "ai") return "/mia";
+  const m = /^([pco])_([\w:-]{1,96})$/.exec(param ?? "");
+  if (!m) return null;
+  return `${{ p: "/product/", c: "/catalog/", o: "/orders/" }[m[1] as "p" | "c" | "o"]}${encodeURIComponent(m[2]!)}`;
+}
+
 export interface MainButtonState {
   text: string;
   visible: boolean;

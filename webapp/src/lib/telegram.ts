@@ -17,6 +17,11 @@ interface TgMainButton {
   hideProgress(): TgMainButton;
 }
 
+/** Bot API 7.10+. */
+interface TgSecondaryButton extends TgMainButton {
+  setParams(params: { color?: string; text_color?: string; text?: string; is_visible?: boolean; is_active?: boolean; position?: "left" | "right" | "top" | "bottom" }): TgMainButton;
+}
+
 interface TgBackButton {
   show(): void;
   hide(): void;
@@ -56,9 +61,13 @@ interface WebApp {
   openLink(url: string): void;
   openTelegramLink?(url: string): void;
   /** Bot API 6.9+: asks the user to share their phone; Telegram sends the contact to the bot. */
-  requestContact?(callback: (shared: boolean) => void): void;
+  requestContact?(callback: (shared: boolean, answer?: { responseUnsafe?: { contact?: { phone_number?: string } } }) => void): void;
+  showPopup?(params: { title?: string; message: string; buttons: { id: string; type: "default" | "destructive" | "cancel"; text?: string }[] }, callback: (id: string | null) => void): void;
+  enableClosingConfirmation?(): void;
+  disableClosingConfirmation?(): void;
   disableVerticalSwipes?(): void;
   MainButton: TgMainButton;
+  SecondaryButton?: TgSecondaryButton;
   BackButton: TgBackButton;
   HapticFeedback?: TgHaptic;
   CloudStorage?: TgCloudStorage;
@@ -88,6 +97,8 @@ export function startParam(): string | null {
 
 export interface ChromeColors extends ButtonColors {
   bg: string;
+  surface: string;
+  text: string;
 }
 
 let chrome: ChromeColors | null = null;
@@ -153,6 +164,23 @@ export function onMainButton(cb: () => void): () => void {
   if (!tg) return () => {};
   safe(() => tg.MainButton.onClick(cb));
   return () => safe(() => tg.MainButton.offClick(cb));
+}
+
+/** A client with the native SecondaryButton (Bot API 7.10+); others get one on the page. */
+export const hasSecondaryButton = !!tg?.SecondaryButton && atLeast("7.10");
+
+export function showSecondaryButton(text: string, active: boolean, cb: () => void): () => void {
+  const sb = tg?.SecondaryButton;
+  if (!sb) return () => {};
+  safe(() => {
+    sb.setParams({ text, is_visible: true, is_active: active, position: "top", ...(chrome ? { color: chrome.surface, text_color: chrome.text } : {}) });
+    sb.onClick(cb);
+  });
+  return () =>
+    safe(() => {
+      sb.offClick(cb);
+      sb.setParams({ is_visible: false });
+    });
 }
 
 // ---------- BackButton ----------
@@ -225,10 +253,35 @@ export function openTelegramLink(url: string): void {
   else window.open(url, "_blank", "noopener");
 }
 
-/** Asks Telegram for the user's phone. Resolves true if the user agreed. */
-export function requestContact(): Promise<boolean> {
-  if (!tg?.requestContact || !atLeast("6.9")) return Promise.resolve(false);
-  return new Promise((resolve) => tg.requestContact!((shared) => resolve(shared)));
+export const canRequestContact = !!tg?.requestContact && atLeast("6.9");
+
+/** Asks Telegram for the user's phone; null = refused, or this client does not tell the number. */
+export function requestContact(): Promise<string | null> {
+  if (!tg?.requestContact || !canRequestContact) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    try {
+      tg.requestContact!((shared, answer) => resolve((shared && answer?.responseUnsafe?.contact?.phone_number) || null));
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+/** Yes/No in Telegram's own window; null = this client has none. */
+export function nativeConfirm(message: string, yes: string, no: string): Promise<boolean> | null {
+  if (!tg?.showPopup || !atLeast("6.2")) return null;
+  return new Promise((resolve) => {
+    try {
+      tg.showPopup!({ message, buttons: [{ id: "yes", type: "destructive", text: yes }, { id: "no", type: "default", text: no }] }, (id) => resolve(id === "yes"));
+    } catch {
+      resolve(false);
+    }
+  });
+}
+
+/** Asks before the Mini App closes: a filled form is not lost by a wrong swipe. */
+export function confirmClosing(on: boolean): void {
+  if (atLeast("6.2")) safe(() => (on ? tg?.enableClosingConfirmation?.() : tg?.disableClosingConfirmation?.()));
 }
 
 export function closeApp(): void {

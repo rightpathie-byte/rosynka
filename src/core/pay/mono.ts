@@ -3,7 +3,7 @@ import { clock } from "../clock";
 import { derToRawEcdsa, fromBase64 } from "../crypto";
 import { HOUR_MS, MINUTE_MS } from "../time";
 import { ProviderError, type PaymentProvider, type ProviderRefund, type ProviderState } from "./provider";
-import type { PaymentStatus } from "../../../shared/types";
+import type { PaymentFailure, PaymentStatus } from "../../../shared/types";
 
 const API = "https://api.monobank.ua/api/merchant";
 const UAH = 980;
@@ -22,6 +22,9 @@ const STATUS: Record<string, PaymentStatus> = {
   expired: "expired",
 };
 
+/** monobank.ua/api-docs/acquiring/dev/errors/payment; every other code is some refusal of the bank. */
+const FAILURE: Record<string, PaymentFailure> = { "59": "funds", "8002": "cancelled" };
+
 interface MonoInvoice {
   invoiceId: string;
   status: string;
@@ -30,7 +33,7 @@ interface MonoInvoice {
   finalAmount?: number;
   createdDate?: string;
   modifiedDate?: string;
-  failureReason?: string;
+  errCode?: string | number;
   cancelList?: { status?: string; extRef?: string }[];
 }
 
@@ -51,7 +54,7 @@ export function monoState(json: unknown): ProviderState | null {
     finalAmountMinor: typeof d.finalAmount === "number" ? d.finalAmount : d.amount,
     ccy: d.ccy ?? UAH,
     modifiedAt: Number.isFinite(at) ? at : clock.now(),
-    ...(d.failureReason ? { failureReason: d.failureReason } : {}),
+    ...(status === "failure" ? { failure: FAILURE[String(d.errCode)] ?? "declined" } : {}),
     refunds,
   };
 }
@@ -75,11 +78,11 @@ async function verify(pemBase64: string, signature: Uint8Array<ArrayBuffer>, bod
   return crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, signature, new TextEncoder().encode(body));
 }
 
-export function monoProvider(token: string): PaymentProvider {
+export function monoProvider(token: string, api = API): PaymentProvider {
   async function call<T>(operation: string, method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
     let res: Response;
     try {
-      res = await fetch(`${API}${path}`, {
+      res = await fetch(`${api}${path}`, {
         method,
         headers: { "X-Token": token, ...(body ? { "Content-Type": "application/json" } : {}) },
         ...(body ? { body: JSON.stringify(body) } : {}),
@@ -133,14 +136,21 @@ export function monoProvider(token: string): PaymentProvider {
     capabilities: { refund: true, partialRefund: true, cancelInvoice: true, webhook: true },
 
     async createInvoice(input) {
-      const r = await call<{ invoiceId?: string; pageUrl?: string }>("invoice/create", "POST", "/invoice/create", {
-        amount: input.amountMinor,
-        ccy: UAH,
-        merchantPaymInfo: { reference: input.paymentId, destination: input.description },
-        redirectUrl: input.redirectUrl,
-        webHookUrl: input.webhookUrl,
-        validity: input.validitySec,
-        paymentType: "debit",
+      const create = (basketOrder?: object[]) =>
+        call<{ invoiceId?: string; pageUrl?: string }>("invoice/create", "POST", "/invoice/create", {
+          amount: input.amountMinor,
+          ccy: UAH,
+          merchantPaymInfo: { reference: input.paymentId, destination: input.description, ...(basketOrder ? { basketOrder } : {}) },
+          redirectUrl: input.redirectUrl,
+          webHookUrl: input.webhookUrl,
+          validity: input.validitySec,
+          paymentType: "debit",
+        });
+      const basket = input.basket?.map((i) => ({ name: i.name, qty: i.qty, sum: i.sumMinor, code: i.code, unit: "шт." }));
+      // The list of goods only helps the fiscal receipt: mono refusing it must not stop the payment.
+      const r = await create(basket).catch((e: unknown) => {
+        if (basket && e instanceof ProviderError && e.status === 400) return create();
+        throw e;
       });
       if (!r.invoiceId || !r.pageUrl) throw new ProviderError("invoice/create", 502);
       return { providerInvoiceId: r.invoiceId, pageUrl: r.pageUrl };

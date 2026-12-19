@@ -112,3 +112,126 @@
     flex-shrink: 0;
   }
 }
+
+@utility t-price {
+  font-weight: 600;
+  font-size: 24px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+/* A strip that scrolls sideways shows no scrollbar. */
+@utility no-bar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* ---------- Motion (05-design §7): only transform and opacity ---------- */
+@layer components {
+  .bone {
+    position: relative;
+    overflow: hidden;
+    background: var(--skeleton);
+  }
+  .bone::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent, var(--surface), transparent);
+    opacity: 0.6;
+    transform: translateX(-100%);
+    animation: shimmer 1.2s infinite;
+  }
+  .enter-forward {
+    animation: enter-x 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    --from: 24px;
+  }
+  .enter-back {
+    animation: enter-x 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    --from: -24px;
+  }
+  .enter-tab {
+    animation: fade-in 150ms ease-out;
+  }
+  .roll {
+    display: inline-block;
+    animation: roll 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .pulse-dots {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: currentColor;
+    animation: pulse 1.2s infinite;
+  }
+  /* S-ORDER-OK: a circle is drawn, a tick appears, six drops fly apart. */
+  .pay-drop {
+    animation: pulse 1.6s ease-in-out infinite;
+  }
+  .ok-ring {
+    stroke-dasharray: 289;
+    animation: draw 400ms ease-out backwards;
+    --len: 289;
+  }
+  .ok-tick {
+    stroke-dasharray: 60;
+    animation: draw 250ms 350ms ease-out backwards;
+    --len: 60;
+  }
+  .ok-drop {
+    opacity: 0;
+    transform-origin: 60px 60px;
+    animation: drop 600ms 400ms ease-out;
+  }
+}
+@keyframes shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes enter-x {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from));
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes roll {
+  from {
+    opacity: 0;
+    transform: translateY(40%);
+  }
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.3;
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: var(--len);
+  }
+}
+@keyframes drop {
+  from {
+    opacity: 1;
+    transform: rotate(var(--turn)) translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: rotate(var(--turn)) translateY(-18px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

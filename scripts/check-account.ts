@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 const expected = /"account_id"\s*:\s*"([0-9a-f]{32})"/.exec(readFileSync("wrangler.jsonc", "utf8"))?.[1];
 
 function loggedInAccounts(): string[] {
-  const wrangler = fileURLToPath(new URL("../node_modules/wrangler/bin/wrangler.js", import.meta.url));
+  const wrangler = fileURLToPath(new URL("../node_modules/wrangler/bin/wrangler.js", import.meta.url).href);
   try {
     const out = execFileSync(process.execPath, [wrangler, "whoami", "--json"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
     const { accounts } = JSON.parse(out) as { accounts?: { id: string }[] };

@@ -31,10 +31,18 @@ export interface Env {
   // secrets (.dev.vars / `wrangler secret put`)
   BOT_TOKEN: string;
   WEBHOOK_SECRET: string;
+  /** Nova Poshta API key. Without it the buyer types the city and branch by hand (E-14). */
+  NP_API_KEY?: string;
+  /** Tests only: fake Nova Poshta server. */
+  NP_API_URL?: string;
+  /** Demo: the developer's Telegram username for «Хочете такий магазин?». */
+  CONTACT_TELEGRAM?: string;
   /** HMAC key of team invites. */
   LINK_SECRET?: string;
   /** plata by mono X-Token (a test one in the demo). */
   MONO_TOKEN?: string;
+  /** Tests only: fake mono. */
+  MONO_API_URL?: string;
   /** Google service account: the whole JSON key file, or only its private_key (then the e-mail goes separately). */
   GOOGLE_SA_KEY?: string;
   GOOGLE_SA_EMAIL?: string;

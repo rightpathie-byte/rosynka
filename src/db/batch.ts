@@ -1,7 +1,7 @@
-import { sql, type SQL } from "drizzle-orm";
+import { getTableColumns, sql, type SQL } from "drizzle-orm";
 import { SQLiteAsyncDialect } from "drizzle-orm/sqlite-core";
 import type { BatchItem } from "drizzle-orm/batch";
-import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
+import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 import type { Db } from "./client";
 
 /**
@@ -59,4 +59,22 @@ export function valuesList(rows: readonly (readonly unknown[])[]): SQL {
     rows.map((r) => sql`(${sql.join(r.map((v) => sql`${v}`), sql`, `)})`),
     sql`, `,
   );
+}
+
+/**
+ * INSERT of any number of full rows as ONE statement with one JSON parameter (so no 100-parameter limit).
+ * `where` limits the whole insert; `onConflict` e.g. sql`on conflict do nothing`; `computed` replaces a
+ * column's value with SQL. No rows = no statement.
+ */
+export function insertRows<T extends SQLiteTable>(
+  table: T,
+  rows: readonly T["$inferSelect"][],
+  { where = sql`true`, onConflict = sql``, computed = {} }: { where?: SQL; onConflict?: SQL; computed?: { [K in keyof T["$inferSelect"]]?: SQL } } = {},
+): SQL[] {
+  if (rows.length === 0) return [];
+  const columns = Object.entries(getTableColumns(table));
+  const names = sql.join(columns.map(([, c]) => sql.identifier(c.name)), sql`, `);
+  const values = sql.join(columns.map(([key], i) => (computed as Record<string, SQL | undefined>)[key] ?? sql.raw(`json_extract(value, '$[${i}]')`)), sql`, `);
+  const data = JSON.stringify(rows.map((r) => columns.map(([key]) => (r as Record<string, unknown>)[key] ?? null)));
+  return [sql`insert into ${table} (${names}) select ${values} from json_each(${data}) where ${where} ${onConflict}`];
 }
