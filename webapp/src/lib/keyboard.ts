@@ -18,7 +18,8 @@ const SCROLL_MS = 150;
 
 /**
  * iPhone itself brings the field to the middle of what the keyboard leaves, in one 0.25 s movement. Any scrolling or
- * animation of ours at that time pulls the page the other way, so there we only give it room and keep still.
+ * animation of ours at that time pulls the page the other way, so there we only give it room and keep still
+ * until it has finished.
  */
 export const nativeReveal = tg?.platform === "ios" || /iPhone|iPad|iPod/.test(navigator.userAgent);
 
@@ -44,10 +45,54 @@ const edge = (el: Element) => parseFloat(getComputedStyle(el).scrollMarginTop) |
 function place(el: Element): void {
   const { top } = el.getBoundingClientRect();
   const min = edge(el);
-  if (top >= min && top <= min + 160) return;
+  if (top >= min && top <= min + BAND) return;
   const from = window.scrollY;
   window.scrollTo(0, from + top - min - 60);
   slide(window.scrollY - from);
+}
+
+/** A field at the top of this band leaves the next one and a list of suggestions above the keyboard. */
+const BAND = 160;
+/** iPhone moves the page for 0.25 s after the tap. */
+const NATIVE_MOVE_MS = 320;
+const LIFT_MS = 200;
+let frame = 0;
+
+/**
+ * iPhone puts a field right above the keyboard, and whatever is below it — suggestions, the branch under the city — is
+ * hidden. So a field with suggestions goes on up, in the same direction, as soon as the phone's own movement is over.
+ */
+function lift(el: Element): void {
+  cancelAnimationFrame(frame);
+  const start = performance.now();
+  let last = NaN;
+  let still = 0;
+  const wait = (now: number) => {
+    if (document.activeElement !== el) return;
+    const { top } = el.getBoundingClientRect();
+    still = Math.abs(top - last) < 1 ? still + 1 : 0;
+    last = top;
+    if (now - start < NATIVE_MOVE_MS || still < 3) {
+      frame = requestAnimationFrame(wait);
+      return;
+    }
+    const min = edge(el);
+    if (top < min || top > min + BAND) glide(top - min - 60);
+  };
+  frame = requestAnimationFrame(wait);
+}
+
+/** Real scrolling, frame by frame: on iPhone an animated `transform` and the scroll position do not change together. */
+function glide(by: number): void {
+  const from = window.scrollY;
+  if (calm()) return window.scrollTo(0, from + by);
+  const start = performance.now();
+  const step = (now: number) => {
+    const p = Math.min(1, Math.max(0, (now - start) / LIFT_MS));
+    window.scrollTo(0, from + by * (1 - (1 - p) ** 3));
+    if (p < 1) frame = requestAnimationFrame(step);
+  };
+  frame = requestAnimationFrame(step);
 }
 
 /** The keyboard is up: is the field really seen? Usually yes, and nothing happens. */
@@ -84,7 +129,10 @@ export function watchKeyboard(): void {
       open = false;
     }
     set(true);
-    if (!nativeReveal && !e.target.closest("[role=dialog]")) place(e.target);
+    if (!e.target.closest("[role=dialog]")) {
+      if (!nativeReveal) place(e.target);
+      else if (e.target.getAttribute("role") === "combobox") lift(e.target);
+    }
     clearTimeout(timer);
     timer = window.setTimeout(check, nativeReveal ? NATIVE_MS : SETTLE_MS);
   });
@@ -108,6 +156,8 @@ export function watchKeyboard(): void {
       (document.activeElement as HTMLElement | null)?.blur();
     }
   });
+  // The finger is stronger than our scrolling.
+  document.addEventListener("touchmove", () => cancelAnimationFrame(frame), { passive: true });
   // A tap past the field, or «done» on the keyboard, finishes typing.
   document.addEventListener("click", (e) => {
     if (typing.get() && !(e.target as Element).closest("input, textarea, label, button, a")) (document.activeElement as HTMLElement | null)?.blur();
