@@ -1,7 +1,7 @@
 // S-HOME (05-design §5.1).
 import { Droplet, Heart, Search } from "lucide-react";
 import { useEffect } from "react";
-import { prefetchCatalog, useShop } from "../api/queries";
+import { prefetchCatalog, prefetchOrders, useShop } from "../api/queries";
 import { Banners } from "../components/Banners";
 import { Button } from "../components/Button";
 import { Chip, ChipLine } from "../components/Chip";
@@ -33,7 +33,10 @@ function MiaBanner() {
 export function Home() {
   const t = useT();
   const shop = useShop();
-  useEffect(() => void prefetchCatalog(), []);
+  useEffect(() => {
+    void prefetchCatalog();
+    void prefetchOrders(); // the cart shows an unpaid order
+  }, []);
   return (
     <Screen
       tab

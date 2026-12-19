@@ -111,13 +111,13 @@ export async function paymentState(deps: PayDeps, tenant: Tenant, order: AdminOr
   };
 }
 
-/** «Повернути в кошик»: the unpaid order is cancelled, its goods and code are in the cart again. Paid this very moment → the paid order comes back. */
-export async function backToCart(deps: PayDeps, tenant: Tenant, order: AdminOrder, byTgId: number): Promise<AdminOrder> {
+/** `open` — pages to close at the provider after the answer. «Змінити замовлення»: the unpaid order is cancelled, its goods and code are in the cart again. Paid this very moment → the paid order comes back. */
+export async function backToCart(deps: PayDeps, tenant: Tenant, order: AdminOrder, byTgId: number): Promise<{ order: AdminOrder; open: Payment[] }> {
   const { db, now } = deps;
   const open = (await paymentsOf(db, tenant.id, order.id)).filter((p) => PAYABLE.includes(p.status));
   for (const p of open) await checkPayment(deps, p);
   const fresh = (await getOrder(db, tenant.id, order.id)) ?? fail("NOT_FOUND");
-  if (fresh.status !== "pending_payment") return fresh;
+  if (fresh.status !== "pending_payment") return { order: fresh, open: [] };
   const moved = await moveOrder(db, tenant, fresh, "cancelled", {
     actor: "buyer",
     byTgId,
@@ -126,8 +126,7 @@ export async function backToCart(deps: PayDeps, tenant: Tenant, order: AdminOrde
     cancelReason: "request",
     extra: [...closePaymentsSql(tenant.id, order.id, now), ...returnToCartSql(tenant.id, order.customerId, order.id, order.promoCode, now)],
   });
-  await closeInvoices(deps, open);
-  return moved;
+  return { order: moved, open };
 }
 
 /** «Оплатити при отриманні» instead of the card (PAY-13). Paid this very moment → the paid order comes back. */
@@ -244,7 +243,7 @@ export async function checkPayment(deps: PayDeps, p: Payment): Promise<boolean> 
 // ── Orders nobody is going to pay ────────────────────────────────────────────
 
 /** Closes the pages at the provider. If one is paid this very second, its webhook decides. */
-async function closeInvoices(deps: PayDeps, list: readonly Payment[]): Promise<void> {
+export async function closeInvoices(deps: PayDeps, list: readonly Payment[]): Promise<void> {
   for (const p of list) {
     if (!deps.provider || !p.invoiceId) continue;
     try {

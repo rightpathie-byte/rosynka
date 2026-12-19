@@ -6,7 +6,7 @@ import type { CartDto, CheckoutBody, CheckoutDto, CityDto, OrderDto, PriceChange
 import type { DeliveryType, PaymentMethod } from "../../../shared/constants";
 import { flushCart, putCart } from "../api/cart";
 import { ApiFailure, request } from "../api/client";
-import { getQuote, KEYS, orderChanged, queryClient, useMe, useShop } from "../api/queries";
+import { getQuote, KEYS, orderChanged, putOrder, queryClient, useMe, useShop } from "../api/queries";
 import { Autocomplete } from "../components/Autocomplete";
 import { BottomBar } from "../components/BottomBar";
 import { Chip } from "../components/Chip";
@@ -18,6 +18,7 @@ import { ask } from "../lib/dialog";
 import { codeOf, showError } from "../lib/errors";
 import { day, local, price } from "../lib/format";
 import { askMia, back, replace } from "../lib/nav";
+import { typing } from "../lib/keyboard";
 import { payAt } from "../lib/pay";
 import { normalizePhone, showPhone } from "../lib/phone";
 import { promoText } from "../lib/promoText";
@@ -185,8 +186,9 @@ function FormView({ q, shop, form: f, stale, refresh }: { q: QuoteDto; shop: Sho
       haptic.error();
       requestAnimationFrame(() => {
         const first = root.current?.querySelector("[data-invalid]");
-        first?.scrollIntoView({ block: "center", behavior: "smooth" });
         first?.querySelector("input")?.focus({ preventScroll: true });
+        // On a phone the focus itself brings the field into view (lib/keyboard).
+        if (!typing.get()) first?.scrollIntoView({ block: "center", behavior: "smooth" });
       });
       return;
     }
@@ -206,7 +208,9 @@ function FormView({ q, shop, form: f, stale, refresh }: { q: QuoteDto; shop: Sho
           };
           const { order, payUrl } = await request<CheckoutDto>("POST", "/checkout", body);
           formStore.set(null);
-          queryClient.setQueryData<CartDto>(KEYS.cart, undefined);
+          // Known at once: the cart and the list of orders do not wait for the server.
+          queryClient.setQueryData<CartDto>(KEYS.cart, { ...cart, items: [], count: 0, promo: null });
+          putOrder(order);
           orderChanged();
           if (order.status === "pending_payment") {
             replace(`/pay/${order.id}`);

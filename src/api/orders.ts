@@ -4,8 +4,9 @@ import type { OrderDetailsDto } from "../../shared/types";
 import { tellAbout } from "../bot/notify";
 import { fail } from "../core/http/errors";
 import { logError } from "../core/log";
+import { loadCart } from "../data/cart";
 import { moveOrder } from "../data/moveOrder";
-import { backToCart, openInvoice, payDeps, paymentState, payOnDelivery, settleCancelled } from "../data/payments";
+import { backToCart, closeInvoices, openInvoice, payDeps, paymentState, payOnDelivery, settleCancelled } from "../data/payments";
 import type { AdminOrder } from "../data/types";
 import { customerOrders, getOrder, orderHistory } from "../db/repos/orders";
 import { paymentsOf } from "../db/repos/payments";
@@ -57,10 +58,17 @@ export const orderRoutes = new Hono<AppEnv>()
     return c.json({ payment: state });
   })
   .post("/orders/:id/to-cart", async (c) => {
-    const { db, tenant, user, now } = c.var.ctx;
-    const order = await backToCart(payDeps(c.env, db, now), tenant, await ownOrder(c), user.tgId);
-    await afterwards(c, tellAbout(c.env, db, order, now));
-    return c.json({ order: await details(c, order) });
+    const { db, tenant, user, now, source } = c.var.ctx;
+    const deps = payDeps(c.env, db, now);
+    const { order, open } = await backToCart(deps, tenant, await ownOrder(c), user.tgId);
+    const [dto, { cart }] = await Promise.all([details(c, order), customerOf(c.var.ctx).then((customer) => loadCart(db, source, tenant, customer, now))]);
+    await afterwards(
+      c,
+      closeInvoices(deps, open)
+        .catch((e: unknown) => logError("pay", e, { kind: "to-cart" }))
+        .then(() => tellAbout(c.env, db, order, now)),
+    );
+    return c.json({ order: dto, cart });
   })
   .post("/orders/:id/cod", async (c) => {
     const { db, tenant, user, now } = c.var.ctx;

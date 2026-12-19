@@ -138,7 +138,7 @@ export const en: Record<TextKey, string> = {
   "cart.delivery.rates": "Nova Poshta rates",
   "cart.to_free": "{amount} more for free delivery",
   "cart.unpaid.hold": "Your cart items are reserved for you for {time}.",
-  "cart.unpaid.back": "Return to cart",
+  "cart.unpaid.back": "Edit order",
   "cart.checkout": "Checkout · {total}",
 
   "promo.not_found": "This promo code doesn't exist. Check the spelling.",

@@ -118,7 +118,7 @@
   }
   /* Room to bring the last field of a page above the keyboard. */
   html[data-typing] main {
-    padding-bottom: 50vh;
+    padding-bottom: var(--typing-room, 50vh);
   }
   button {
     font-family: inherit;

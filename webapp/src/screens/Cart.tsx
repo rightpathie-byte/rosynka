@@ -27,7 +27,8 @@ export function Cart() {
   const t = useT();
   const cart = useCart();
   const { data: shop } = useShop();
-  const unpaid = useOrders().data?.some((o) => o.status === "pending_payment");
+  const orders = useOrders();
+  const unpaid = orders.data?.some((o) => o.status === "pending_payment");
   const n = cart.data?.count ?? 0;
   return (
     <Screen tab title={n > 0 ? t("cart.title.n", { n }) : t("cart.title")}>
@@ -44,7 +45,9 @@ export function Cart() {
         {(c) =>
           c.items.length === 0 ? (
             // «Empty» next to the goods waiting for payment would be a lie.
-            unpaid ? null : (
+            unpaid ? null : orders.isPending ? (
+              <RowsSkeleton />
+            ) : (
             <Empty title={t("cart.empty")} text={t("cart.empty.hint")}>
               <Button small onClick={() => replace("/")}>
                 {t("cart.to_hits")}
@@ -106,7 +109,8 @@ function Filled({ cart, categories, freeFrom }: { cart: CartDto; categories: Cat
           <Totals totals={cart.totals} busy={busy} />
         </section>
       </div>
-      <BottomBar aboveTabs main={{ text: t("cart.checkout", { total: price(cart.totals.total, t.lang) }), disabled: cart.count === 0, progress: going, onClick: () => void checkout() }} />
+      {/* Not Telegram's button: hidden for the keyboard, it leaves an empty strip on iPhone. */}
+      <BottomBar inPage aboveTabs main={{ text: t("cart.checkout", { total: price(cart.totals.total, t.lang) }), disabled: cart.count === 0, progress: going, onClick: () => void checkout() }} />
     </>
   );
 }

@@ -405,7 +405,7 @@ describe("late money and refunds", () => {
     await olena("PUT", "/cart/promo", { code: "WELCOME10" });
     const { id } = await buyOnline();
     expect((await api.as(IHOR)("POST", `/orders/${id}/to-cart`)).status).toBe(404);
-    expect((await olena("POST", `/orders/${id}/to-cart`)).body.order.status).toBe("cancelled");
+    expect((await olena("POST", `/orders/${id}/to-cart`)).body).toMatchObject({ order: { status: "cancelled" }, cart: { items: [{ variantId: "v_calm_150", qty: 2 }], count: 2 } });
     expect(stock()).toEqual({ stock: 24, reserved: 0 });
     expect(mono.calls).toContain("remove");
     expect((await olena("GET", "/cart")).body.cart).toMatchObject({ items: [{ variantId: "v_calm_150", qty: 2, state: "ok" }], promo: { code: "WELCOME10", problem: null } });

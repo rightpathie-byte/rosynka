@@ -1,8 +1,9 @@
 // On the cart: where its goods went when «Оплатити» was pressed but nothing has been paid yet.
 import { useEffect, useRef, useState } from "react";
-import type { OrderDetailsDto, OrderDto } from "../../../shared/types";
+import type { CartDto, OrderDetailsDto, OrderDto } from "../../../shared/types";
 import { request } from "../api/client";
-import { orderChanged, useOrders } from "../api/queries";
+import { putCart } from "../api/cart";
+import { orderChanged, putOrder, useOrders } from "../api/queries";
 import { showError } from "../lib/errors";
 import { clock, local, price } from "../lib/format";
 import { go } from "../lib/nav";
@@ -37,7 +38,9 @@ function Card({ order }: { order: OrderDto }) {
   const toCart = async () => {
     setBusy(true);
     try {
-      const r = await request<{ order: OrderDetailsDto }>("POST", `/orders/${encodeURIComponent(order.id)}/to-cart`);
+      const r = await request<{ order: OrderDetailsDto; cart: CartDto }>("POST", `/orders/${encodeURIComponent(order.id)}/to-cart`);
+      putCart(r.cart);
+      putOrder(r.order);
       orderChanged();
       haptic.success();
       if (r.order.status === "new") go(`/order-ok/${order.id}`); // it was paid this very second

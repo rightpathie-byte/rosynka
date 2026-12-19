@@ -144,7 +144,7 @@ export const uk = {
   "cart.delivery.rates": "За тарифами Нової пошти",
   "cart.to_free": "До безкоштовної доставки ще {amount}",
   "cart.unpaid.hold": "Товари з кошика зарезервовано для вас ще на {time}.", // own
-  "cart.unpaid.back": "Повернути в кошик", // own
+  "cart.unpaid.back": "Змінити замовлення", // own
   "cart.checkout": "Оформити · {total}",
 
   "promo.not_found": "Такого промокоду немає. Перевірте написання.",

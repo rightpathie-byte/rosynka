@@ -41,11 +41,15 @@ export function useSearchIndex(catalog: CatalogDto | undefined) {
 
 export const useProduct = (id: string) => useQuery({ queryKey: ["product", id], queryFn: async () => (await request<{ product: ProductDto }>("GET", `/products/${encodeURIComponent(id)}`)).product });
 
-export const useOrders = () => useQuery({ queryKey: KEYS.orders, queryFn: async () => (await request<{ orders: OrderDto[] }>("GET", "/orders")).orders,
+const ordersQuery = { queryKey: KEYS.orders, queryFn: async () => (await request<{ orders: OrderDto[] }>("GET", "/orders")).orders };
+export const useOrders = () => useQuery({ ...ordersQuery,
     staleTime: 0,
     // An unpaid order may be paid or run out at any moment.
     refetchInterval: (q) => (q.state.data?.some((o) => o.status === "pending_payment") ? 5000 : false),
   });
+export const prefetchOrders = () => queryClient.prefetchQuery(ordersQuery);
+/** A new or changed order, in the list at once. */
+export const putOrder = (order: OrderDto) => queryClient.setQueryData<OrderDto[]>(KEYS.orders, (now) => now && [order, ...now.filter((o) => o.id !== order.id)].sort((a, b) => b.createdAt - a.createdAt));
 export const useOrder = (id: string) => useQuery({ queryKey: [...KEYS.orders, id], queryFn: async () => (await request<{ order: OrderDetailsDto }>("GET", `/orders/${encodeURIComponent(id)}`)).order, staleTime: 0,
     // Back from the bank: «paid» comes with the webhook, within seconds.
     refetchInterval: (q) => (q.state.data?.status === "pending_payment" ? 5000 : false),
