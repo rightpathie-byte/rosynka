@@ -20,6 +20,12 @@ export function routeFromStart(param: string | null): string | null {
   return `${{ p: "/product/", c: "/catalog/", o: "/orders/" }[m[1] as "p" | "c" | "o"]}${encodeURIComponent(m[2]!)}`;
 }
 
+/**
+ * Where a `tel:` link opens. Telegram for iPhone dials only a link to a new window; a plain one stays inside the Mini App
+ * and does nothing. Android is the other way round: a new window may end up as an empty page.
+ */
+export const callTarget = (platform: string | undefined): "_blank" | undefined => (platform === "ios" ? "_blank" : undefined);
+
 export interface MainButtonState {
   text: string;
   visible: boolean;

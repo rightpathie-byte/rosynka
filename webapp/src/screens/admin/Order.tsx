@@ -15,9 +15,10 @@ import { StatusPill } from "../../components/StatusPill";
 import { Totals } from "../../components/Totals";
 import { showError } from "../../lib/errors";
 import { dateTime, local, price } from "../../lib/format";
+import { callTarget } from "../../lib/launch";
 import { back, go } from "../../lib/nav";
 import { showPhone } from "../../lib/phone";
-import { haptic, openTelegramLink } from "../../lib/telegram";
+import { haptic, openTelegramLink, tg } from "../../lib/telegram";
 import { toast } from "../../lib/toast";
 import { useT, type T } from "../../texts";
 import { ItemPhoto } from "../Orders";
@@ -92,7 +93,7 @@ function Details({ order: o }: { order: AdminOrderDto }) {
             <MessageCircle size={18} strokeWidth={1.75} aria-hidden="true" />
             {t("adm.order.write")}
           </button>
-          <a className={ACTION} href={`tel:${o.phone}`}>
+          <a className={ACTION} href={`tel:${o.phone}`} target={callTarget(tg?.platform)} rel="noopener">
             <Phone size={18} strokeWidth={1.75} aria-hidden="true" />
             {t("adm.order.call")}
           </a>

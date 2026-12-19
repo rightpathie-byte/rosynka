@@ -5,7 +5,7 @@ import type { CardDto, CartDto, CartLineDto, ReorderDto } from "../shared/types"
 import { overlay, type Wanted } from "../webapp/src/lib/cartOverlay";
 import { applyFilters, cardVariant, countFilters, NO_FILTERS } from "../webapp/src/lib/filters";
 import { clock } from "../webapp/src/lib/format";
-import { routeFromStart } from "../webapp/src/lib/launch";
+import { callTarget, routeFromStart } from "../webapp/src/lib/launch";
 import { normalizePhone, showPhone } from "../webapp/src/lib/phone";
 
 vi.stubGlobal("window", globalThis);
@@ -85,6 +85,11 @@ describe("orders", () => {
     const r = { added: 2, of: 2, soldOut: [], prices: [] } as unknown as ReorderDto;
     expect(reorderText(r, Object.assign(t, { lang: "uk" }) as never)).toBeNull();
     expect(reorderText({ ...r, added: 1, soldOut: [{ nameUk: "Calm", nameEn: "Calm" }] }, Object.assign(t, { lang: "uk" }) as never)).toContain("Calm");
+  });
+
+  it("A-01: «Call» leaves the Mini App on iPhone, stays a plain link elsewhere", () => {
+    expect(callTarget("ios")).toBe("_blank");
+    for (const p of ["android", "tdesktop", undefined]) expect(callTarget(p)).toBeUndefined();
   });
 
   it("TX-05: every error code has a text", async () => {
