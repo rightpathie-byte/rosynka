@@ -187,6 +187,7 @@ function Promo({ cart, categories }: { cart: CartDto; categories: CategoryDto[] 
     <form
       onSubmit={(e) => {
         e.preventDefault();
+        (document.activeElement as HTMLElement | null)?.blur();
         void apply();
       }}
     >

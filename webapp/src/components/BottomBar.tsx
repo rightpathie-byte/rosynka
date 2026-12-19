@@ -1,6 +1,7 @@
 // Telegram's native MainButton and SecondaryButton; in a plain browser (and on `inPage` screens) — the same on the page.
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { typing } from "../lib/keyboard";
 import { openSheets } from "../lib/layers";
 import { haptic, hasSecondaryButton, onMainButton, setMainButton, showSecondaryButton, tg } from "../lib/telegram";
 import { Button } from "./Button";
@@ -24,7 +25,8 @@ interface Props {
 const HIDDEN = { text: "", visible: false, active: false, progress: false };
 
 export function BottomBar({ main, second, inPage = false, aboveTabs = false }: Props) {
-  const covered = openSheets.use() > 0;
+  const typed = typing.use();
+  const covered = openSheets.use() > 0 || typed;
   const nativeMain = tg !== null && !inPage;
   const nativeSecond = nativeMain && hasSecondaryButton;
   const cb = useRef({ main, second });
@@ -78,7 +80,7 @@ export function BottomBar({ main, second, inPage = false, aboveTabs = false }: P
   return (
     <>
       <div style={{ height: rows * 58 + 24 }} />
-      {createPortal(
+      {!typed && createPortal(
         <div className={`fixed inset-x-0 z-20 flex flex-col gap-2 bg-bg px-5 pt-2 ${aboveTabs ? "bottom-[calc(56px+var(--safe-bottom))] pb-2" : "bottom-0 pb-[calc(12px+var(--safe-bottom))]"}`}>
           {ownSecond && (
             <Button block look="plain" disabled={ownSecond.disabled} onClick={ownSecond.onClick}>

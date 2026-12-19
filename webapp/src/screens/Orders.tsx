@@ -1,5 +1,5 @@
 // S-ORDERS (B-11).
-import { useOrders, useShop } from "../api/queries";
+import { useCatalog, useOrders } from "../api/queries";
 import { Button } from "../components/Button";
 import { Photo } from "../components/Photo";
 import { Screen } from "../components/Screen";
@@ -55,7 +55,7 @@ export function Orders() {
 
 /** An order keeps no category: the pad comes from the catalog, if the product is still there. */
 export function ItemPhoto({ image, productId, size = "size-12" }: { image: string | null; productId: string; size?: string }) {
-  const { data: shop } = useShop();
-  const card = [...(shop?.hits ?? []), ...(shop?.fresh ?? [])].find((p) => p.id === productId);
-  return <Photo src={image} width={160} category={shop?.categories.find((c) => c.id === card?.categoryId)} iconSize={20} className={`${size} shrink-0 rounded-sm`} />;
+  const { data } = useCatalog();
+  const card = data?.products.find((p) => p.id === productId);
+  return <Photo src={image} width={160} category={data?.categories.find((c) => c.id === card?.categoryId)} iconSize={20} className={`${size} shrink-0 rounded-sm`} />;
 }

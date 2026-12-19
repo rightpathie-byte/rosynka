@@ -37,7 +37,7 @@ type TextFieldProps = Omit<FieldProps, "children"> & Omit<InputHTMLAttributes<HT
 export function TextField({ label, required, error, hint, onChange, ...input }: TextFieldProps) {
   return (
     <Field label={label} required={required} error={error} hint={hint}>
-      {(a) => <input {...a} {...input} onChange={(e) => onChange(e.target.value)} />}
+      {(a) => <input enterKeyHint="done" {...a} {...input} onChange={(e) => onChange(e.target.value)} />}
     </Field>
   );
 }

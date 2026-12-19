@@ -108,6 +108,18 @@
     padding-left: var(--tg-safe-area-inset-left, 0px);
     padding-right: var(--tg-safe-area-inset-right, 0px);
   }
+  input,
+  textarea {
+    scroll-margin: calc(40px + var(--safe-top)) 0 24px;
+  }
+  /* A list of suggestions opening under the field must not push the field away. */
+  html[data-typing] {
+    overflow-anchor: none;
+  }
+  /* Room to bring the last field of a page above the keyboard. */
+  html[data-typing] main {
+    padding-bottom: 50vh;
+  }
   button {
     font-family: inherit;
     color: inherit;

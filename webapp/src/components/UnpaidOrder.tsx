@@ -8,7 +8,9 @@ import { clock, local, price } from "../lib/format";
 import { go } from "../lib/nav";
 import { haptic } from "../lib/telegram";
 import { useT } from "../texts";
+import { ItemPhoto } from "../screens/Orders";
 import { Button } from "./Button";
+import { StatusPill } from "./StatusPill";
 
 export function UnpaidOrder() {
   const { data } = useOrders();
@@ -30,6 +32,8 @@ function Card({ order }: { order: OrderDto }) {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
+  const until = order.holdUntil ?? 0;
+  const left = until - now;
   const toCart = async () => {
     setBusy(true);
     try {
@@ -45,22 +49,35 @@ function Card({ order }: { order: OrderDto }) {
   };
   return (
     <section className="mb-4 rounded-lg bg-surface p-4">
-      <h2 className="t-h3">{t("cart.unpaid", { order_no: t("order.no", { no: order.no }) })}</h2>
-      <ul className="t-small mt-2">
+      <header className="flex items-center justify-between gap-3">
+        <h2 className="t-h3">{t("order.no", { no: order.no })}</h2>
+        <StatusPill status={order.status} />
+      </header>
+      <ul className="mt-4 flex flex-col gap-3">
         {order.items.map((i) => (
-          <li key={i.variantId}>
-            {local(i, "name", t.lang)}, {local(i, "label", t.lang)} × {i.qty}
+          <li key={i.variantId} className="flex items-center gap-3">
+            <ItemPhoto productId={i.productId} image={i.image} size="size-14" />
+            <span className="min-w-0 flex-1">
+              <span className="t-small line-clamp-2">{local(i, "name", t.lang)}</span>
+              <span className="t-caption text-text-2">
+                {local(i, "label", t.lang)} × {i.qty}
+              </span>
+            </span>
+            <span className="t-strong shrink-0 tabular-nums">{price(i.price * i.qty, t.lang)}</span>
           </li>
         ))}
       </ul>
-      <p className="t-small mt-2 text-text-2 tabular-nums">{t("cart.unpaid.hold", { time: clock((order.holdUntil ?? 0) - now) })}</p>
-      <div className="mt-3 flex flex-col gap-2">
+      <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-surface-2">
+        <div className="h-full origin-left rounded-full bg-accent transition-transform duration-1000 ease-linear" style={{ transform: `scaleX(${Math.max(0, Math.min(1, left / (until - order.createdAt)))})` }} />
+      </div>
+      <p className="t-small mt-2 text-text-2 tabular-nums">{t("cart.unpaid.hold", { time: clock(left) })}</p>
+      <div className="mt-4 flex flex-col gap-1">
         <Button block disabled={busy} onClick={() => go(`/pay/${order.id}`)}>
           {t("order.pay", { total: price(order.total, t.lang) })}
         </Button>
-        <Button block look="plain" loading={busy} onClick={() => void toCart()}>
+        <button type="button" disabled={busy} onClick={() => void toCart()} className="t-strong -mb-2 py-3 text-accent disabled:opacity-40">
           {t("cart.unpaid.back")}
-        </Button>
+        </button>
       </div>
     </section>
   );

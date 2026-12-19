@@ -137,7 +137,6 @@ export const en: Record<TextKey, string> = {
   "cart.delivery.free": "Free",
   "cart.delivery.rates": "Nova Poshta rates",
   "cart.to_free": "{amount} more for free delivery",
-  "cart.unpaid": "Order {order_no} is waiting for payment",
   "cart.unpaid.hold": "Your cart items are reserved for you for {time}.",
   "cart.unpaid.back": "Return to cart",
   "cart.checkout": "Checkout · {total}",

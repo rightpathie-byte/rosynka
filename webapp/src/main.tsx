@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import "./index.css";
 import { App } from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { watchKeyboard } from "./lib/keyboard";
 import { routeFromHash, routeFromStart } from "./lib/launch";
 import { initTelegram, startParam, telegramReady } from "./lib/telegram";
 import { getLang } from "./texts";
@@ -12,6 +13,7 @@ import { applyTelegramTheme } from "./theme/applyTelegramTheme";
 history.replaceState(null, "", `${location.pathname}${location.search}#${routeFromStart(startParam()) ?? routeFromHash(location.hash)}`);
 document.documentElement.lang = getLang();
 initTelegram(applyTelegramTheme);
+watchKeyboard();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

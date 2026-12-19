@@ -3,6 +3,7 @@ import { House, LayoutGrid, ShoppingBag, Sparkles, User } from "lucide-react";
 import { useLocation } from "wouter";
 import { useCart } from "../api/cart";
 import { useMe } from "../api/queries";
+import { typing } from "../lib/keyboard";
 import { replace } from "../lib/nav";
 import { haptic } from "../lib/telegram";
 import { useT } from "../texts";
@@ -29,7 +30,8 @@ export function TabBar() {
   const { data: me } = useMe();
   const count = cart?.count ?? me?.cartCount ?? 0;
   const current = tabOf(location);
-  if (current === null) return null;
+  const hidden = typing.use();
+  if (current === null || hidden) return null;
   return (
     <nav className="fixed inset-x-0 bottom-0 z-20 flex border-t border-border bg-surface px-1 pb-[var(--safe-bottom)]">
       {TABS.map(({ path, icon: Icon, key }) => {
