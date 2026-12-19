@@ -69,7 +69,7 @@ export function Search() {
           maxLength={60}
           aria-label={t("home.search")}
           placeholder={t("home.search")}
-          className="t-body h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-text-2"
+          className="t-input h-full min-w-0 flex-1 bg-transparent outline-none placeholder:text-text-2"
           value={q}
           onChange={(e) => queryStore.set(e.target.value)}
           onKeyDown={(e) => {

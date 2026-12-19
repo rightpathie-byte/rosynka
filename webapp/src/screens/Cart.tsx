@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { CartDto, CartLineDto, CategoryDto, PromoProblem } from "../../../shared/types";
 import { cartBusy, flushCart, putCart, setQty, useCart } from "../api/cart";
 import { ApiFailure, request } from "../api/client";
-import { useShop } from "../api/queries";
+import { useOrders, useShop } from "../api/queries";
 import { BottomBar } from "../components/BottomBar";
 import { Button } from "../components/Button";
 import { BOX } from "../components/Field";
@@ -13,6 +13,7 @@ import { Screen } from "../components/Screen";
 import { Bone, Empty, Load, RowsSkeleton } from "../components/States";
 import { Stepper } from "../components/Stepper";
 import { Totals } from "../components/Totals";
+import { UnpaidOrder } from "../components/UnpaidOrder";
 import { errorText, showError } from "../lib/errors";
 import { local, price } from "../lib/format";
 import { calm } from "../lib/motion";
@@ -26,9 +27,11 @@ export function Cart() {
   const t = useT();
   const cart = useCart();
   const { data: shop } = useShop();
+  const unpaid = useOrders().data?.some((o) => o.status === "pending_payment");
   const n = cart.data?.count ?? 0;
   return (
     <Screen tab title={n > 0 ? t("cart.title.n", { n }) : t("cart.title")}>
+      <UnpaidOrder />
       <Load
         query={cart}
         skeleton={
@@ -40,6 +43,8 @@ export function Cart() {
       >
         {(c) =>
           c.items.length === 0 ? (
+            // «Empty» next to the goods waiting for payment would be a lie.
+            unpaid ? null : (
             <Empty title={t("cart.empty")} text={t("cart.empty.hint")}>
               <Button small onClick={() => replace("/")}>
                 {t("cart.to_hits")}
@@ -48,6 +53,7 @@ export function Cart() {
                 {t("mia.ask")}
               </Button>
             </Empty>
+            )
           ) : (
             <Filled cart={c} categories={shop?.categories ?? []} freeFrom={shop?.settings.freeDeliveryFrom ?? null} />
           )

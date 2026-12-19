@@ -61,6 +61,11 @@
   font-size: 15px;
   line-height: 1.45;
 }
+/* What is typed: iPhone zooms the page into a field with a text smaller than 16px. */
+@utility t-input {
+  font-size: 16px;
+  line-height: 1.4;
+}
 @utility t-small {
   font-size: 13px;
   line-height: 1.4;

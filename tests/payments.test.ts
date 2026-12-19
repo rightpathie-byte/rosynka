@@ -400,6 +400,24 @@ describe("late money and refunds", () => {
     expect((await olena("POST", `/orders/${id}/cod`)).status).toBe(422);
   });
 
+  it("an unpaid order goes back to the cart: goods, code and stock as before; a paid one does not", async () => {
+    await olena("PUT", "/cart/items/v_calm_150", { qty: 1 });
+    await olena("PUT", "/cart/promo", { code: "WELCOME10" });
+    const { id } = await buyOnline();
+    expect((await api.as(IHOR)("POST", `/orders/${id}/to-cart`)).status).toBe(404);
+    expect((await olena("POST", `/orders/${id}/to-cart`)).body.order.status).toBe("cancelled");
+    expect(stock()).toEqual({ stock: 24, reserved: 0 });
+    expect(mono.calls).toContain("remove");
+    expect((await olena("GET", "/cart")).body.cart).toMatchObject({ items: [{ variantId: "v_calm_150", qty: 2, state: "ok" }], promo: { code: "WELCOME10", problem: null } });
+    await olena("POST", `/orders/${id}/to-cart`); // a double tap
+    expect((await olena("GET", "/cart")).body.cart.count).toBe(2);
+    later(1000);
+    const next = await buyOnline();
+    mono.set(next.inv, "success");
+    expect((await olena("POST", `/orders/${next.id}/to-cart`)).body.order).toMatchObject({ status: "new", paid: true });
+    expect((await olena("GET", "/cart")).body.cart.count).toBe(0);
+  });
+
   it("PAY-13: it was paid this very second → the paid order, no payment on delivery", async () => {
     const { id, inv } = await buyOnline();
     mono.set(inv, "success");

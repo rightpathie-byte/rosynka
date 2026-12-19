@@ -1,5 +1,6 @@
 // Nova Poshta: cities and branches for the checkout (08-payments §11). Directories are never copied to D1; answers are
-// cached. Anything wrong → NP_UNAVAILABLE, and the buyer types the place by hand (E-14).
+// cached. The directories answer without a key too (seen 2026-12-19, not promised in their docs); a real shop sets its
+// own. Anything wrong → NP_UNAVAILABLE, and the buyer types the place by hand (E-14).
 import type { CityDto, WarehouseDto } from "../../shared/types";
 import { fail } from "../core/http/errors";
 import { logError } from "../core/log";
@@ -13,12 +14,11 @@ const DAY_S = 24 * 60 * 60;
 type NpEnv = Pick<Env, "NP_API_KEY" | "NP_API_URL" | "PUBLIC_URL">;
 
 async function call(env: NpEnv, modelName: string, calledMethod: string, methodProperties: Record<string, string>): Promise<Record<string, unknown>[]> {
-  if (!env.NP_API_KEY) fail("NP_UNAVAILABLE");
   try {
     const res = await fetch(env.NP_API_URL || API_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ apiKey: env.NP_API_KEY, modelName, calledMethod, methodProperties }),
+      body: JSON.stringify({ apiKey: env.NP_API_KEY ?? "", modelName, calledMethod, methodProperties }),
       signal: AbortSignal.timeout(NP_TIMEOUT_MS),
     });
     const body = (await res.json()) as { success?: boolean; data?: Record<string, unknown>[]; errorCodes?: string[] };

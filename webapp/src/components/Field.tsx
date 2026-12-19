@@ -10,7 +10,7 @@ interface FieldProps {
   children: (a: { id: string; "aria-invalid": boolean; "aria-describedby": string | undefined; className: string }) => ReactNode;
 }
 
-export const BOX = "t-body w-full rounded-lg border bg-bg px-4 text-text outline-none placeholder:text-text-2 focus:border-accent";
+export const BOX = "t-input w-full rounded-lg border bg-bg px-4 text-text outline-none placeholder:text-text-2 focus:border-accent";
 
 export function Field({ label, required, error, hint, children }: FieldProps) {
   const t = useT();

@@ -31,7 +31,7 @@ export interface Env {
   // secrets (.dev.vars / `wrangler secret put`)
   BOT_TOKEN: string;
   WEBHOOK_SECRET: string;
-  /** Nova Poshta API key. Without it the buyer types the city and branch by hand (E-14). */
+  /** Nova Poshta API key. Optional: the directories answer without it too (decision 81). */
   NP_API_KEY?: string;
   /** Tests only: fake Nova Poshta server. */
   NP_API_URL?: string;

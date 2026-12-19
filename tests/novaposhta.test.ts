@@ -64,8 +64,13 @@ describe("Nova Poshta", () => {
     expect(calls.slice(1).map((c) => c.methodProperties.CityRef)).toEqual(["city-ref-1", "city-ref-2"]);
   });
 
-  it("NP-03: no key, a bad key, no answer in 4 s → NP_UNAVAILABLE, and it is not cached", async () => {
-    await expect(searchCities(testEnv(), "Львів")).rejects.toMatchObject({ code: "NP_UNAVAILABLE" });
+  it("without a key the directory is asked all the same", async () => {
+    answer = CITIES;
+    expect(await searchCities(testEnv({ NP_API_KEY: undefined, NP_API_URL: url }), "Львів")).toHaveLength(1);
+    expect(calls[0]).toMatchObject({ apiKey: "" });
+  });
+
+  it("NP-03: a bad key, no answer in 4 s → NP_UNAVAILABLE, and it is not cached", async () => {
     answer = { success: false, data: [], errorCodes: ["20000200068"] };
     await expect(searchCities(env(), "Львів")).rejects.toMatchObject({ code: "NP_UNAVAILABLE" });
     hang = true;

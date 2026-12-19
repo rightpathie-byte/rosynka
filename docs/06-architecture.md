@@ -255,6 +255,7 @@
 | `GET /api/orders` / `GET /api/orders/:id` | Мої замовлення / деталі (з подіями) | |
 | `POST /api/orders/:id/pay` | `payUrl` відкритого або нового рахунка для `pending_payment` | ≤ 5 рахунків на замовлення, не частіше ніж раз на 10 с |
 | `GET /api/orders/:id/payment` | Стан оплати для S-PAY-WAIT (опитування раз на 3 с) | mono питаємо не частіше ніж раз на 5 с |
+| `POST /api/orders/:id/to-cart` | Скасувати неоплачене замовлення й повернути товари та промокод у кошик | Спершу питаємо mono: оплачене не скасовується |
 | `POST /api/orders/:id/cod` | Перейти на оплату при отриманні | Лише поки товар зарезервовано |
 | `POST /api/orders/:id/cancel` | Скасувати до `confirmed` | `ORDER_NOT_CANCELLABLE` |
 | `GET /api/delivery/cities?q=` · `GET /api/delivery/warehouses?city=&q=` | Проксі Нової пошти | §11 |
@@ -396,7 +397,7 @@
 | `BOT_TOKEN` | secret | |
 | `WEBHOOK_SECRET` | secret | випадковий рядок |
 | `MONO_TOKEN` | secret | тестовий у демо |
-| `NP_API_KEY` | secret | ключ API Нової пошти (`08-payments.md`) |
+| `NP_API_KEY` | secret | ключ API Нової пошти, необов'язковий (рішення 81) |
 | `AI_API_KEY` | secret | порожньо для Workers AI (binding `AI`) |
 | `MEDIA_CHAT_ID` | secret | службовий приватний канал для фото |
 | `LINK_SECRET` | secret | HMAC запрошень у команду |

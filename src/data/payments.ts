@@ -111,6 +111,25 @@ export async function paymentState(deps: PayDeps, tenant: Tenant, order: AdminOr
   };
 }
 
+/** «Повернути в кошик»: the unpaid order is cancelled, its goods and code are in the cart again. Paid this very moment → the paid order comes back. */
+export async function backToCart(deps: PayDeps, tenant: Tenant, order: AdminOrder, byTgId: number): Promise<AdminOrder> {
+  const { db, now } = deps;
+  const open = (await paymentsOf(db, tenant.id, order.id)).filter((p) => PAYABLE.includes(p.status));
+  for (const p of open) await checkPayment(deps, p);
+  const fresh = (await getOrder(db, tenant.id, order.id)) ?? fail("NOT_FOUND");
+  if (fresh.status !== "pending_payment") return fresh;
+  const moved = await moveOrder(db, tenant, fresh, "cancelled", {
+    actor: "buyer",
+    byTgId,
+    now,
+    tz: deps.tz,
+    cancelReason: "request",
+    extra: [...closePaymentsSql(tenant.id, order.id, now), ...returnToCartSql(tenant.id, order.customerId, order.id, order.promoCode, now)],
+  });
+  await closeInvoices(deps, open);
+  return moved;
+}
+
 /** «Оплатити при отриманні» instead of the card (PAY-13). Paid this very moment → the paid order comes back. */
 export async function payOnDelivery(deps: PayDeps, tenant: Tenant, order: AdminOrder, byTgId: number): Promise<AdminOrder> {
   const { db, now } = deps;

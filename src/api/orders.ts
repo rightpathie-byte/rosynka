@@ -5,7 +5,7 @@ import { tellAbout } from "../bot/notify";
 import { fail } from "../core/http/errors";
 import { logError } from "../core/log";
 import { moveOrder } from "../data/moveOrder";
-import { openInvoice, payDeps, paymentState, payOnDelivery, settleCancelled } from "../data/payments";
+import { backToCart, openInvoice, payDeps, paymentState, payOnDelivery, settleCancelled } from "../data/payments";
 import type { AdminOrder } from "../data/types";
 import { customerOrders, getOrder, orderHistory } from "../db/repos/orders";
 import { paymentsOf } from "../db/repos/payments";
@@ -55,6 +55,12 @@ export const orderRoutes = new Hono<AppEnv>()
     const state = await paymentState(payDeps(c.env, db, now), tenant, order);
     if (state.status !== order.status) await afterwards(c, tellAbout(c.env, db, order, now));
     return c.json({ payment: state });
+  })
+  .post("/orders/:id/to-cart", async (c) => {
+    const { db, tenant, user, now } = c.var.ctx;
+    const order = await backToCart(payDeps(c.env, db, now), tenant, await ownOrder(c), user.tgId);
+    await afterwards(c, tellAbout(c.env, db, order, now));
+    return c.json({ order: await details(c, order) });
   })
   .post("/orders/:id/cod", async (c) => {
     const { db, tenant, user, now } = c.var.ctx;
