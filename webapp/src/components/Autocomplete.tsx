@@ -1,6 +1,7 @@
 // A field with a list from the server under it (city, branch).
 import { X } from "lucide-react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { flushSync } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
 import { haptic } from "../lib/telegram";
 import { useT } from "../texts";
@@ -22,15 +23,19 @@ interface Props<T> {
   onFail: (e: unknown) => void;
   onPick: (item: T | null) => void;
   id: (item: T) => string;
+  inputRef?: RefObject<HTMLInputElement | null>;
+  /** The field to fill after this one: a choice from the list leads straight to it. */
+  next?: RefObject<HTMLInputElement | null>;
   children: (item: T) => ReactNode;
 }
 
-export function Autocomplete<T>({ label, error, disabled, value, min, queryKey, search, onFail, onPick, id, children }: Props<T>) {
+export function Autocomplete<T>({ label, error, disabled, value, min, queryKey, search, onFail, onPick, id, inputRef, next, children }: Props<T>) {
   const t = useT();
   const [typed, setTyped] = useState("");
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
+  const own = useRef<HTMLInputElement>(null);
+  const input = inputRef ?? own;
   useEffect(() => {
     const timer = setTimeout(() => setQ(typed.trim()), TYPING_MS);
     return () => clearTimeout(timer);
@@ -93,10 +98,15 @@ export function Autocomplete<T>({ label, error, disabled, value, min, queryKey, 
                     onMouseDown={(e) => e.preventDefault()}
                     onClick={() => {
                       haptic.select();
-                      onPick(item);
-                      setTyped("");
-                      setOpen(false);
-                      input.current?.blur();
+                      // At once, inside the tap: the next field must be enabled before it takes the focus, and only
+                      // from a tap does iPhone keep the keyboard open.
+                      flushSync(() => {
+                        onPick(item);
+                        setTyped("");
+                        setOpen(false);
+                      });
+                      if (next?.current) next.current.focus();
+                      else input.current?.blur();
                     }}
                   >
                     {children(item)}

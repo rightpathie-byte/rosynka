@@ -164,6 +164,7 @@ function FormView({ q, shop, form: f, stale, refresh }: { q: QuoteDto; shop: Sho
   const [tried, setTried] = useState(false);
   const [sending, setSending] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const branch = useRef<HTMLInputElement>(null);
   const { pickup } = shop.settings;
   useEffect(() => {
     confirmClosing(true);
@@ -301,11 +302,13 @@ function FormView({ q, shop, form: f, stale, refresh }: { q: QuoteDto; shop: Sho
               onFail={npDown}
               onPick={(c) => set({ city: c, warehouse: null, lastTime: false })}
               id={(c) => c.ref}
+              next={branch}
             >
               {(c) => <span className="t-body">{c.name}</span>}
             </Autocomplete>
             <Autocomplete<WarehouseDto>
               key={f.city?.ref}
+              inputRef={branch}
               label={t("co.warehouse")}
               value={f.warehouse?.name ?? ""}
               error={shown("warehouse")}
