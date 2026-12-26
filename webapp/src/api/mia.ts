@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { CardDto, MiaContext, MiaDialogDto, MiaEvents, MiaMessageDto, MiaPick } from "../../../shared/types";
 import { codeOf } from "../lib/errors";
 import { createStore } from "../lib/store";
+import { finishWriting, newPage, write } from "../lib/typist";
 import { ApiFailure, openStream, type ClientErrorCode, request } from "./client";
 import { queryClient } from "./queries";
 
@@ -25,6 +26,8 @@ export interface Asking {
   text: string;
   searching: boolean;
   failed: ClientErrorCode | null;
+  /** The answer is in the chat already, under this id: it is not shown twice, nor missing for a moment. */
+  kept?: string;
 }
 /** The question on its way; null = nothing is asked. */
 export const asking = createStore<Asking | null>(null);
@@ -41,30 +44,42 @@ const keep = (list: MiaMessageDto[], more: Partial<Pick<MiaDialogDto, "status" |
 
 export async function askQuestion(question: string, context?: MiaContext): Promise<void> {
   const now = asking.get();
-  if (now && !now.failed) return;
+  if (now && !now.failed && !now.kept) return;
+  newPage();
   asking.set({ question, context, text: "", searching: false, failed: null });
   // An older answer to «what is in the chat» must not wipe out the new words.
   await queryClient.cancelQueries({ queryKey: KEY });
   let shown: MiaEvents["products"] = { products: [], picks: [] };
   let handed: MiaEvents["handover"] | null = null;
-  let finished = false;
+  let end: MiaEvents["done"] | null = null;
+  const say = (text: string) => {
+    patch({ text });
+    write(text);
+  };
   try {
     await openStream<MiaEvents>("/ai/chat", { text: question, context }, (e) => {
       if (e.event === "status") patch({ searching: true });
-      else if (e.event === "delta") patch({ text: (asking.get()?.text ?? "") + e.data.text });
-      else if (e.event === "replace") patch({ text: e.data.text });
+      else if (e.event === "delta") say((asking.get()?.text ?? "") + e.data.text);
+      else if (e.event === "replace") say(e.data.text);
       else if (e.event === "products") shown = e.data;
       else if (e.event === "handover") handed = e.data;
       else if (e.event === "error") throw new ApiFailure(e.data.code);
-      else {
-        finished = true;
-        const text = handed ? handed.text : (asking.get()?.text ?? "").trim();
-        keep([message("user", question), ...(text ? [message("assistant", text, shown.picks, e.data.messageId)] : [])], { status: e.data.status, ...(e.data.left === undefined ? {} : { left: e.data.left }) }, shown.products);
-      }
+      else end = e.data;
     });
-    if (!finished) throw new ApiFailure("NETWORK");
-    asking.set(null);
+    // Assigned in the callback: TypeScript does not see it.
+    const done = end as MiaEvents["done"] | null;
+    if (!done) throw new ApiFailure("NETWORK");
+    const words = handed as MiaEvents["handover"] | null;
+    if (!words) await finishWriting();
+    const text = words ? words.text : (asking.get()?.text ?? "").trim();
+    const list = [message("user", question), ...(text ? [message("assistant", text, shown.picks, done.messageId)] : [])];
+    patch({ kept: list.at(-1)!.id });
+    keep(list, { status: done.status, ...(done.left === undefined ? {} : { left: done.left }) }, shown.products);
+    // The chat gets its messages a moment later than this store changes.
+    const mine = asking.get();
+    setTimeout(() => asking.get() === mine && asking.set(null), 100);
   } catch (e) {
+    newPage();
     patch({ failed: codeOf(e), text: "" });
   }
 }

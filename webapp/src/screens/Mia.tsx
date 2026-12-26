@@ -5,6 +5,7 @@ import type { MiaDialogDto } from "../../../shared/types";
 import { MAX_QUESTION } from "../../../shared/constants";
 import { asking, askAgain, askQuestion, callManager, useMia } from "../api/mia";
 import { Button } from "../components/Button";
+import { ChatLog } from "../components/ChatLog";
 import { Chip } from "../components/Chip";
 import { Composer } from "../components/Composer";
 import { Bubble, Message, Typing } from "../components/Messages";
@@ -13,8 +14,8 @@ import { Screen } from "../components/Screen";
 import { Bone, Load } from "../components/States";
 import { ask } from "../lib/dialog";
 import { showError } from "../lib/errors";
-import { useChatScroll } from "../lib/chatScroll";
 import { getDirection, miaTopic } from "../lib/nav";
+import { written } from "../lib/typist";
 import { useT } from "../texts";
 
 const CHIPS = ["mia.chip.dry", "mia.chip.pores", "mia.chip.delivery", "mia.chip.return"] as const;
@@ -33,8 +34,8 @@ export function Mia() {
   };
   return (
     <Screen tab back={deeper}>
-      <div className="chat flex min-h-[calc(100dvh-96px-var(--safe-top)-var(--safe-bottom))] flex-col">
-        <header className="mb-4 flex items-center gap-3">
+      <div className="chat flex h-[calc(100dvh-96px-var(--safe-top)-var(--safe-bottom))] flex-col">
+        <header className="flex shrink-0 items-center gap-3 pb-3">
           <MiaFace className="size-10 rounded-bl-sm" iconSize={20} />
           <div className="min-w-0 flex-1">
             <h1 className="t-h3">{t("mia.title")}</h1>
@@ -65,7 +66,8 @@ export function Mia() {
 
 function Chat({ dialog: d }: { dialog: MiaDialogDto }) {
   const t = useT();
-  const now = asking.use();
+  const asked = asking.use();
+  const now = asked?.kept && d.messages.some((m) => m.id === asked.kept) ? null : asked;
   const topic = miaTopic.use();
   const busy = now !== null && !now.failed;
   const people = d.status !== "ai";
@@ -77,33 +79,43 @@ function Chat({ dialog: d }: { dialog: MiaDialogDto }) {
     miaTopic.set(null);
     void askQuestion(question);
   }, [topic]);
-  useChatScroll(`${d.messages.at(-1)?.id}|${now?.text.length}|${now?.failed}|${topic?.hello}`);
   const hello = topic?.hello ?? (d.messages.length < FULL ? t("mia.hello") : null);
   return (
     <>
-      <div className="mb-4 flex flex-1 flex-col items-start gap-3" aria-live="polite">
+      <ChatLog live busy={busy} said={now?.question}>
         {!topic?.hello && hello && <Bubble>{hello}</Bubble>}
         {d.messages.map((m) => (
           <Message key={m.id} message={m} products={d.products} side="buyer" />
         ))}
         {topic?.hello && <Bubble>{topic.hello}</Bubble>}
         {now && <Bubble mine>{now.question}</Bubble>}
-        {busy && (now.text ? <Bubble>{now.text}</Bubble> : !people && <Typing label={t("mia.typing")} />)}
+        {busy && (now.text ? <Writing text={now.text} /> : !people && <Typing label={t("mia.typing")} />)}
         {now?.failed && <Failure code={now.failed} />}
-      </div>
-      {d.messages.length === 0 && !now && !topic && (
-        <div className="mb-2 flex flex-wrap gap-2">
-          {CHIPS.map((key) => (
-            <Chip key={key} onClick={() => send(t(key))}>
-              {t(key)}
-            </Chip>
-          ))}
-        </div>
-      )}
-      <Composer tab label={t(people ? "mia.to_manager" : "mia.field")} maxLength={MAX_QUESTION} busy={busy} onSend={send}>
+        {d.messages.length === 0 && !now && !topic && (
+          <div className="flex flex-wrap gap-2">
+            {CHIPS.map((key) => (
+              <Chip key={key} onClick={() => send(t(key))}>
+                {t(key)}
+              </Chip>
+            ))}
+          </div>
+        )}
+      </ChatLog>
+      <Composer label={t(people ? "mia.to_manager" : "mia.field")} maxLength={MAX_QUESTION} busy={busy} onSend={send}>
         <p className="t-caption mt-2 text-center text-text-2">{people ? t("mia.with_manager") : d.left <= FEW ? t("mia.left", { n: d.left }) : t("mia.disclaimer")}</p>
       </Composer>
     </>
+  );
+}
+
+/** The rest of a word already has its place, or the word would jump to the next line when it stops fitting. */
+function Writing({ text }: { text: string }) {
+  const shown = written.use();
+  return (
+    <Bubble>
+      {shown}
+      <span className="opacity-0">{/^\S*/.exec(text.slice(shown.length))![0]}</span>
+    </Bubble>
   );
 }
 

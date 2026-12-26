@@ -272,5 +272,9 @@ html[data-typing] main:has([data-chat]) {
   padding-bottom: 0;
 }
 html[data-typing] .chat {
-  min-height: calc(100dvh - 16px - var(--safe-top));
+  height: calc(100dvh - 16px - var(--safe-top));
+}
+/* iPhone does not make the page lower, it slides it up: the first words are to be reached below its edge all the same. */
+html[data-typing] .chat-log {
+  padding-top: var(--behind, 0px);
 }

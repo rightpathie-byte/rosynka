@@ -155,6 +155,7 @@ export function watchKeyboard(): void {
   });
   document.addEventListener("focusout", settle);
   window.visualViewport?.addEventListener("resize", () => {
+    document.documentElement.style.setProperty("--behind", `${Math.max(0, Math.round(document.documentElement.clientHeight - height()))}px`);
     if (!typing.get()) return;
     if (height() < full - KEYBOARD_MIN) {
       if (open) return;

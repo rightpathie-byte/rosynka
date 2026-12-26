@@ -3,6 +3,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { applyMainButton, mainButtonParams, routeFromHash } from "../webapp/src/lib/launch";
+import { common, cut, PACE, paceOf } from "../webapp/src/lib/pace";
 import { pastField } from "../webapp/src/lib/tap";
 
 const WEBAPP = "webapp/src";
@@ -160,4 +161,46 @@ it("the send button of a chat never takes the focus from the field: the keyboard
   const composer = readFileSync("webapp/src/components/Composer.tsx", "utf8");
   expect(composer).toMatch(/onMouseDown=\{\(e\) => e\.preventDefault\(\)\}/);
   expect(composer).not.toMatch(/\sdisabled=/);
+});
+
+describe("Mia's answer is written smoothly", () => {
+  /** Sentences that come at such moments (ms) → letters on the screen, frame by frame. */
+  const run = (come: [number, number][], end: number) => {
+    let at = 0;
+    let pace = PACE;
+    const steps: number[] = [];
+    for (let ms = 0; ms < 20_000; ms += 16) {
+      const target = come.filter(([t]) => t <= ms).reduce((n, [, letters]) => n + letters, 0);
+      if (at >= target && ms >= end) return { steps, ms };
+      if (at < target) {
+        pace = paceOf(pace, target - at, 16, ms >= end);
+        const next = Math.min(target, at + (pace * 16) / 1000);
+        steps.push(next - at);
+        at = next;
+      }
+    }
+    throw new Error("never finished");
+  };
+
+  it("AI-18: sentences that come in lumps are never shown in lumps, and the end is not late", () => {
+    const { steps, ms } = run([[0, 90], [250, 140], [500, 30], [900, 200], [1400, 120]], 1500);
+    expect(Math.max(...steps)).toBeLessThan(8);
+    for (let i = 1; i < steps.length - 1; i++) expect(Math.abs(steps[i]! - steps[i - 1]!)).toBeLessThan(0.8);
+    expect(ms - 1500).toBeLessThan(1500);
+  });
+
+  it("a corrected answer goes on from the first different letter; an emoji is never cut in half", () => {
+    expect(common("Крем лікує", "Крем живить")).toBe(5);
+    expect(common("", "Так")).toBe(0);
+    expect(cut("Так 💧!", 5)).toBe("Так 💧");
+    expect(cut("Так 💧!", 4)).toBe("Так ");
+  });
+});
+
+it("in a chat only the list of messages scrolls: the page stays still while an answer grows", () => {
+  for (const f of ["screens/Mia.tsx", "screens/admin/Dialogs.tsx"]) {
+    expect(read(`${WEBAPP}/${f}`)).toMatch(/className="chat flex h-\[/);
+    expect(read(`${WEBAPP}/${f}`)).toContain("<ChatLog");
+  }
+  for (const f of ["components/ChatLog.tsx", "components/Composer.tsx", "lib/typist.ts"]) expect(read(`${WEBAPP}/${f}`)).not.toMatch(/window\.scroll|sticky/);
 });

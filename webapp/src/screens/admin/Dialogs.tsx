@@ -6,11 +6,11 @@ import { releaseDialog, replyTo, useDialog, useDialogs, useUnknown, type DialogT
 import { useMe } from "../../api/queries";
 import { Button } from "../../components/Button";
 import { Chip, ChipLine } from "../../components/Chip";
+import { ChatLog } from "../../components/ChatLog";
 import { Composer } from "../../components/Composer";
 import { Message } from "../../components/Messages";
 import { Screen } from "../../components/Screen";
 import { Empty, Load, RowsSkeleton } from "../../components/States";
-import { useChatScroll } from "../../lib/chatScroll";
 import { dateTime } from "../../lib/format";
 import { getDirection, go } from "../../lib/nav";
 import { createStore } from "../../lib/store";
@@ -128,7 +128,6 @@ export function AdminDialog({ id }: { id: string }) {
 function Chat({ dialog: d }: { dialog: AdminDialogDto }) {
   const t = useT();
   const [busy, setBusy] = useState(false);
-  useChatScroll(d.messages.at(-1)?.id);
   const who = (m: MiaMessageDto, before: MiaMessageDto | undefined) =>
     m.role === before?.role || m.role === "system" ? undefined : m.role === "user" ? d.name : t(m.role === "manager" ? "adm.dlg.who.manager" : "adm.dlg.status.ai");
   const send = async (text: string) => {
@@ -138,8 +137,8 @@ function Chat({ dialog: d }: { dialog: AdminDialogDto }) {
     return sent;
   };
   return (
-    <div className="chat flex min-h-[calc(100dvh-40px-var(--safe-top)-var(--safe-bottom))] flex-col">
-      <header className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+    <div className="chat flex h-[calc(100dvh-40px-var(--safe-top)-var(--safe-bottom))] flex-col">
+      <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 pb-3">
         <h1 className="t-h2 min-w-0 flex-1 truncate">{d.name}</h1>
         <Status status={d.status} />
         <div className="flex w-full flex-wrap gap-2 empty:hidden">
@@ -155,11 +154,11 @@ function Chat({ dialog: d }: { dialog: AdminDialogDto }) {
           )}
         </div>
       </header>
-      <div className="mb-4 flex flex-1 flex-col items-start gap-3">
+      <ChatLog said={d.messages.filter((m) => m.role === "manager").at(-1)?.id}>
         {d.messages.map((m, i) => (
           <Message key={m.id} message={m} products={d.products} side="team" shop={false} who={who(m, d.messages[i - 1])} />
         ))}
-      </div>
+      </ChatLog>
       {d.example ? <p className="t-small rounded-lg bg-accent-soft p-3 text-on-accent-soft">{t("demo.example")}</p> : <Composer label={t("adm.dlg.reply")} maxLength={3000} busy={busy} onSend={send} />}
     </div>
   );
