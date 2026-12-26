@@ -4,15 +4,18 @@ import { ORDER_STATUSES, TTN, type OrderStatus } from "../../../shared/constants
 import { moveOrderSchema, type AdminOrderDto, type AdminOrderRow, type AdminOrdersDto, type Delivery } from "../../../shared/types";
 import { tellAbout } from "../../bot/notify";
 import { fail } from "../../core/http/errors";
+import { moveSynthetic, type OrderOverride } from "../../data/demoOrders";
 import { moveOrder } from "../../data/moveOrder";
 import type { AdminOrder } from "../../data/types";
-import { countByStatus, getOrder, orderPeople } from "../../db/repos/orders";
+import { orderPeople } from "../../db/repos/orders";
+import { readDemoOverrides } from "../../db/repos/demo";
 import { paymentsOf } from "../../db/repos/payments";
+import { isSynthetic, steps } from "../../shop/demo/synthetic";
 import { afterwards, body, type AppEnv, type Ctx } from "../context";
 import { orderDto } from "../dto";
 import { finishCancelled } from "../orders";
 
-const findOrder = async (c: Ctx): Promise<AdminOrder> => (await getOrder(c.var.ctx.db, c.var.ctx.tenant.id, c.req.param("id") ?? "")) ?? fail("NOT_FOUND");
+const findOrder = async (c: Ctx): Promise<AdminOrder> => (await c.var.ctx.source.orderForAdmin(c.var.ctx.tenant, c.req.param("id") ?? "")) ?? fail("NOT_FOUND");
 
 const rowDto = ({ id, no, status, contactName, total, items, createdAt }: AdminOrder): AdminOrderRow => ({ id, no, status, contactName, total, count: items.reduce((n, i) => n + i.qty, 0), createdAt });
 
@@ -33,6 +36,19 @@ async function details(c: Ctx, order: AdminOrder): Promise<AdminOrderDto> {
   };
 }
 
+/** An order of a made-up buyer (demo). */
+function syntheticDetails(order: AdminOrder, change: OrderOverride | undefined, by: string): AdminOrderDto {
+  const cancelled = order.status === "cancelled" && order.paymentMethod === "online";
+  return {
+    ...orderDto(order),
+    version: order.version,
+    paid: order.paymentMethod === "online" && order.status !== "expired" && !cancelled,
+    refund: cancelled ? "done" : null,
+    username: null,
+    events: [...steps({ ...order, status: change?.born ?? order.status }).map((e) => ({ ...e, by: null })), ...(change?.events ?? []).map((e) => ({ ...e, by }))],
+  };
+}
+
 /** «Скасовані» holds the unpaid ones too. */
 const TAB: Partial<Record<OrderStatus, readonly OrderStatus[]>> = { cancelled: ["cancelled", "expired"] };
 
@@ -45,13 +61,19 @@ function ttnOf(order: AdminOrder, typed: string | undefined): string | undefined
 
 export const adminOrderRoutes = new Hono<AppEnv>()
   .get("/", async (c) => {
-    const { db, tenant, source } = c.var.ctx;
+    const { tenant, source } = c.var.ctx;
     const status = ORDER_STATUSES.find((s) => s === c.req.query("status"));
     const q = c.req.query("q")?.slice(0, 60);
-    const [page, counts] = await Promise.all([source.ordersForAdmin(tenant, { status: status && (TAB[status] ?? status), q, cursor: c.req.query("cursor") }), countByStatus(db, tenant.id)]);
+    const [page, counts] = await Promise.all([source.ordersForAdmin(tenant, { status: status && (TAB[status] ?? status), q, cursor: c.req.query("cursor") }), source.orderCounts(tenant)]);
     return c.json({ orders: page.orders.map(rowDto), next: page.next, counts } satisfies AdminOrdersDto);
   })
-  .get("/:id", async (c) => c.json({ order: await details(c, await findOrder(c)) }))
+  .get("/:id", async (c) => {
+    const { db, tenant, user } = c.var.ctx;
+    const order = await findOrder(c);
+    if (!isSynthetic(order.id)) return c.json({ order: await details(c, order) });
+    const changes = await readDemoOverrides<OrderOverride>(db, tenant.id, [order.id]);
+    return c.json({ order: syntheticDetails(order, changes.get(order.id), user.firstName) });
+  })
   .post("/:id/status", async (c) => {
     const { db, tenant, user, now, tz } = c.var.ctx;
     const { to, ttn, reason, version } = await body(c, moveOrderSchema);
@@ -59,6 +81,11 @@ export const adminOrderRoutes = new Hono<AppEnv>()
     // Somebody was faster: what this person decided was about another state of the order (OR-06).
     if (before.version !== version) fail("VERSION_CONFLICT");
     if (to === "cancelled" && !reason) fail("VALIDATION", { fields: ["reason"] });
+    if (isSynthetic(before.id)) {
+      const changes = await readDemoOverrides<OrderOverride>(db, tenant.id, [before.id]);
+      const moved = await moveSynthetic(db, tenant.id, before, changes.get(before.id), to, { now, cancelReason: to === "cancelled" ? reason : null, ttn: to === "shipped" ? ttnOf(before, ttn) : undefined });
+      return c.json({ order: syntheticDetails(moved.order, moved.change, user.firstName) });
+    }
     const order = await moveOrder(db, tenant, before, to, {
       actor: "staff",
       byTgId: user.tgId,

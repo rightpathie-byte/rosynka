@@ -19,7 +19,7 @@ const MAX_ATTEMPTS = 5;
 /** Subrequests of one message: claim, send, and perhaps «blocked» or «again later». */
 const MESSAGE_COST = 3;
 
-const depsOf = (env: Env, db: Db): SendDeps => ({
+export const depsOf = (env: Env, db: Db): SendDeps => ({
   api: new Api(env.BOT_TOKEN, env.TELEGRAM_API_ROOT ? { apiRoot: env.TELEGRAM_API_ROOT } : undefined),
   onBlocked: (tgId) => setUser(db, tgId, { botBlocked: true }),
 });

@@ -1,10 +1,11 @@
 // S-HOME (05-design §5.1).
-import { Droplet, Heart, Search } from "lucide-react";
+import { Heart, Search } from "lucide-react";
 import { useEffect } from "react";
-import { prefetchCatalog, prefetchOrders, useShop } from "../api/queries";
+import { prefetchCatalog, prefetchOrders, useMe, useShop } from "../api/queries";
+import { MiaFace } from "../components/MiaFace";
 import { Banners } from "../components/Banners";
 import { Button } from "../components/Button";
-import { Chip, ChipLine } from "../components/Chip";
+import { Photo } from "../components/Photo";
 import { ProductGrid, ProductStrip } from "../components/ProductCard";
 import { Screen } from "../components/Screen";
 import { Bone, GridSkeleton, Load } from "../components/States";
@@ -23,9 +24,7 @@ function MiaBanner() {
           {t("mia.ask")}
         </Button>
       </div>
-      <div className="flex size-24 items-center justify-center self-center rounded-full rounded-bl-md bg-surface text-accent" aria-hidden="true">
-        <Droplet size={40} strokeWidth={1.25} />
-      </div>
+      <MiaFace className="size-24 self-center rounded-bl-md" iconSize={40} />
     </section>
   );
 }
@@ -33,6 +32,7 @@ function MiaBanner() {
 export function Home() {
   const t = useT();
   const shop = useShop();
+  const { data: me } = useMe();
   useEffect(() => {
     void prefetchCatalog();
     void prefetchOrders(); // the cart shows an unpaid order
@@ -48,6 +48,12 @@ export function Home() {
       }
     >
       <div className="flex flex-col gap-5">
+        {me?.mode === "demo" && (
+          <button type="button" onClick={() => go("/admin")} className="t-small -mb-1 flex min-h-11 w-full items-center justify-between gap-3 rounded-md bg-accent-soft px-4 text-left text-on-accent-soft">
+            {t("demo.buyer")}
+            <span className="t-strong shrink-0">{t("demo.open_admin")}</span>
+          </button>
+        )}
         <button type="button" onClick={() => go("/search")} className="t-body flex h-[46px] w-full items-center gap-2.5 rounded-md bg-surface px-4 text-text-2">
           <Search size={18} strokeWidth={1.75} aria-hidden="true" />
           {t("home.search")}
@@ -67,13 +73,14 @@ export function Home() {
               <Banners banners={banners} />
               <MiaBanner />
               <nav aria-label={t("home.categories")}>
-                <ChipLine>
+                <div className="no-bar -mx-4 flex gap-3 overflow-x-auto px-4">
                   {categories.map((c) => (
-                    <Chip key={c.id} onClick={() => openCategory(c.id)}>
-                      {local(c, "name", t.lang)}
-                    </Chip>
+                    <button key={c.id} type="button" onClick={() => openCategory(c.id)} className="flex w-20 shrink-0 flex-col items-center gap-1.5">
+                      <Photo src={c.image} width={400} category={c} iconSize={28} className="size-20 rounded-lg" />
+                      <span className="t-caption w-full truncate text-center">{local(c, "name", t.lang)}</span>
+                    </button>
                   ))}
-                </ChipLine>
+                </div>
               </nav>
               {hits.length > 0 && (
                 <section id="hits">

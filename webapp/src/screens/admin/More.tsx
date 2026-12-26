@@ -1,29 +1,39 @@
-// «Ще», and «Мія» until the buyers' chats appear there (stage 7).
+// «Ще».
 import { ChevronRight } from "lucide-react";
+import { useMe } from "../../api/queries";
 import { DemoBar } from "../../components/DemoBar";
 import { Screen } from "../../components/Screen";
-import { Empty } from "../../components/States";
-import { replace } from "../../lib/nav";
-import { useT } from "../../texts";
+import { go, replace } from "../../lib/nav";
+import { useT, type TextKey } from "../../texts";
+
+const OWNER_LINKS: readonly [string, TextKey][] = [
+  ["/admin/stats", "adm.stats"],
+  ["/admin/promos", "adm.promo"],
+  ["/admin/broadcasts", "adm.news"],
+  ["/admin/banners", "adm.ban"],
+  ["/admin/kb", "adm.kb"],
+  ["/admin/categories", "adm.cat"],
+  ["/admin/settings", "adm.set"],
+  ["/admin/team", "adm.team"],
+];
+
+const Row = ({ text, onClick }: { text: string; onClick: () => void }) => (
+  <button type="button" className="t-body flex min-h-[52px] w-full items-center justify-between gap-3 border-b border-border px-4 text-left last:border-0" onClick={onClick}>
+    {text}
+    <ChevronRight size={18} strokeWidth={1.75} className="text-text-2" aria-hidden="true" />
+  </button>
+);
 
 export function AdminMore() {
   const t = useT();
+  const { data: me } = useMe();
   return (
     <Screen tab title={t("adm.tab.more")}>
       <DemoBar />
-      <button type="button" className="t-body flex min-h-[52px] w-full items-center justify-between gap-3 rounded-lg bg-surface px-4 text-left" onClick={() => replace("/")}>
-        {t("adm.to_shop")}
-        <ChevronRight size={18} strokeWidth={1.75} className="text-text-2" aria-hidden="true" />
-      </button>
-    </Screen>
-  );
-}
-
-export function AdminMia() {
-  const t = useT();
-  return (
-    <Screen tab title={t("tab.mia")}>
-      <Empty title={t("adm.mia.soon")} text={t("adm.mia.soon.hint")} />
+      <div className="rounded-lg bg-surface">
+        {me?.role === "owner" && OWNER_LINKS.map(([to, key]) => <Row key={to} text={t(key)} onClick={() => go(to)} />)}
+        <Row text={t("adm.to_shop")} onClick={() => replace("/")} />
+      </div>
     </Screen>
   );
 }

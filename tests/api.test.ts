@@ -47,7 +47,8 @@ describe("entry", () => {
       staff: true,
       shopName: "Rosynka",
       onboarded: false,
-      newsOptIn: false,
+      newsOptIn: false, cartRemindOptIn: true,
+      demoDay: "2026-12-19",
       cartCount: 0,
       developer: null,
     });

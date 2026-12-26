@@ -1,4 +1,4 @@
-// Chats with Mia, for the admin's list (A-06). Writing them is stage 8.
+// Chats with Mia, for the admin's list (A-06). Writing them: repos/mia.ts.
 import { and, desc, eq, getTableColumns, gt, gte, inArray, sql } from "drizzle-orm";
 import type { AdminDialog, DialogFilter } from "../../data/types";
 import type { Db } from "../client";
@@ -15,7 +15,7 @@ export async function listDialogs(db: Db, tenantId: string, { tab = "all", since
     .select({
       ...getTableColumns(aiDialogs),
       customerName: customers.name,
-      lastText: sql<string | null>`(select m.text from ai_messages m where m.dialog_id = ${aiDialogs.id} and m.tenant_id = ${tenantId} order by m.created_at desc limit 1)`,
+      lastText: sql<string | null>`(select m.text from ai_messages m where m.dialog_id = ${aiDialogs.id} and m.tenant_id = ${tenantId} order by m.created_at desc, m.rowid desc limit 1)`,
     })
     .from(aiDialogs)
     .innerJoin(customers, eq(customers.id, aiDialogs.customerId))

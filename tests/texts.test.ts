@@ -4,9 +4,13 @@ import { formatCount, formatDate, formatDateFull, formatDateTime, formatPrice } 
 import { hm, localToUtc } from "../src/core/time";
 import { en } from "../src/texts/en";
 import { uk } from "../src/texts/uk";
-import { en as webEn } from "../webapp/src/texts/en";
-import { uk as webUk } from "../webapp/src/texts/uk";
+import { en as buyerEn } from "../webapp/src/texts/en";
+import { enAdmin } from "../webapp/src/texts/en.admin";
+import { uk as buyerUk } from "../webapp/src/texts/uk";
+import { ukAdmin } from "../webapp/src/texts/uk.admin";
 
+const webUk = { ...buyerUk, ...ukAdmin };
+const webEn = { ...buyerEn, ...enAdmin };
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
 const sets = [

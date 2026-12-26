@@ -7,6 +7,8 @@ export interface Preset {
   name: string;
   settings: ShopSettings;
   categories: Category[];
+  /** Photos of its own categories, by id; a category made by a shop has its icon. */
+  covers: Readonly<Record<string, string>>;
   products: Product[];
   promos: PromoCode[];
   banners: Banner[];

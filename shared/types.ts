@@ -1,10 +1,11 @@
 // API types shared by the Worker and the Mini App, and the zod schemas of stored JSON and request bodies.
 import { z } from "zod";
-import { CANCEL_REASONS, DEMO_VIEWS, MAX_STOCK } from "./constants";
-import type { DemoView, ErrorCode, Lang, Mode, OrderStatus, PaymentFailure, PaymentMethod, PaymentStatus, PromoReason, Role, Unit } from "./constants";
+import { AUDIENCES, CANCEL_REASONS, CATEGORY_ICONS, DEMO_VIEWS, KB_SECTIONS, MAX_BROADCAST_TEXT, MAX_KB_TEXT, MAX_PHOTOS, MAX_QUESTION, MAX_STOCK, UNITS } from "./constants";
+import type { Audience, DemoView, DialogStatus, ErrorCode, KbSection, Lang, Mode, OrderStatus, PaymentFailure, PaymentMethod, PaymentStatus, PromoReason, PromoType, Role, Unit } from "./constants";
 
 export type {
   AdminSection,
+  Audience,
   Badge,
   Concern,
   DeliveryType,
@@ -117,18 +118,23 @@ export interface MeDto {
   shopName: string;
   onboarded: boolean;
   newsOptIn: boolean;
+  cartRemindOptIn: boolean;
   cartCount: number;
+  /** Demo: a new one means the shop has been put back to its original data. */
+  demoDay: string | null;
   /** Demo: «Хочете такий магазин?» — a Telegram username, or null when it is not set. */
   developer: string | null;
 }
 
 export const patchMeSchema = z
-  .object({ lang: z.enum(["uk", "en"]), onboarded: z.literal(true), newsOptIn: z.boolean() })
+  .object({ lang: z.enum(["uk", "en"]), onboarded: z.literal(true), newsOptIn: z.boolean(), cartRemindOptIn: z.boolean() })
   .partial()
   .strict();
 export type PatchMe = z.infer<typeof patchMeSchema>;
 
 export interface CategoryDto {
+  /** A photo of the category, if there is one. */
+  image: string | null;
   id: string;
   nameUk: string;
   nameEn: string;
@@ -369,7 +375,21 @@ export interface AdminHomeDto {
   waiting: { orders: number; questions: number; low: number };
   /** For the owner only. */
   today: { orders: number; revenue: number; average: number } | null;
+  /** The spreadsheet is behind (A-09); the owner sees it. */
+  sheetsLate: boolean;
 }
+
+/** F-A10. */
+export interface SheetsDto {
+  /** Whom to share the spreadsheet with; null = the export is not set up on this server. */
+  serviceEmail: string | null;
+  url: string | null;
+  /** One spreadsheet for all visitors. */
+  demo: boolean;
+  late: boolean;
+  writtenAt: number | null;
+}
+export const sheetLinkSchema = z.object({ link: z.string().trim().min(1).max(300) });
 
 /** A line of the list. */
 export interface AdminOrderRow {
@@ -424,6 +444,308 @@ export interface StockRowDto {
 
 /** `was` — the number on the manager's screen: a sale made meanwhile is not overwritten. */
 export const setStockSchema = z.object({ stock: z.number().int().min(0).max(MAX_STOCK), was: z.number().int() });
+
+/** A line of the owner's list of products. */
+export interface AdminProductRow {
+  id: string;
+  categoryId: string;
+  nameUk: string;
+  nameEn: string;
+  image: string | null;
+  visible: boolean;
+  /** The lowest price; `more` — there are others. */
+  price: number;
+  more: boolean;
+  /** Pieces that can be sold, all variants together. */
+  stock: number;
+}
+
+export interface AdminCategoryDto extends CategoryDto {
+  products: number;
+}
+
+export interface AdminProductsDto {
+  categories: AdminCategoryDto[];
+  products: AdminProductRow[];
+  /** Photos can be uploaded (MEDIA_CHAT_ID is set). */
+  uploads: boolean;
+}
+
+export interface AdminVariantDto extends Omit<VariantDto, "reserved"> {
+  reserved: number;
+}
+
+/** Everything the form edits; an English text may be empty here. */
+export interface AdminProductDto {
+  id: string;
+  version: number;
+  categoryId: string;
+  nameUk: string;
+  nameEn: string;
+  shortUk: string;
+  shortEn: string;
+  descUk: string;
+  descEn: string;
+  usageUk: string;
+  usageEn: string;
+  cautionsUk: string;
+  cautionsEn: string;
+  ingredients: Ingredient[];
+  skinTypes: number;
+  concerns: number;
+  badges: number;
+  visible: boolean;
+  images: string[];
+  variants: AdminVariantDto[];
+}
+
+const MAX_PRICE = 100_000_00;
+const saveVariantSchema = z
+  .object({
+    /** null = a new one. */
+    id: z.string().max(64).nullable(),
+    amount: z.number().int().min(1).max(100_000),
+    unit: z.enum(UNITS),
+    price: z.number().int().min(1).max(MAX_PRICE),
+    oldPrice: z.number().int().max(MAX_PRICE).nullable(),
+    stock: z.number().int().min(0).max(MAX_STOCK),
+    /** The stock on the owner's screen when the form was opened; null = a new variant. */
+    was: z.number().int().nullable(),
+  })
+  .refine((v) => v.oldPrice === null || v.oldPrice > v.price, { path: ["oldPrice"] });
+
+export const saveProductSchema = z.object({
+  /** null = a new product. */
+  version: z.number().int().nullable(),
+  categoryId: z.string().min(1).max(64),
+  nameUk: text(120).min(1),
+  nameEn: text(120),
+  shortUk: text(300),
+  shortEn: text(300),
+  descUk: text(3000),
+  descEn: text(3000),
+  usageUk: text(2000),
+  usageEn: text(2000),
+  cautionsUk: text(1000),
+  cautionsEn: text(1000),
+  ingredients: z.array(ingredientSchema.refine((i) => i.name !== "", { path: ["name"] })).max(15),
+  skinTypes: z.number().int().min(0).max(31),
+  concerns: z.number().int().min(0).max(511),
+  badges: z.number().int().min(0).max(3),
+  visible: z.boolean(),
+  images: z.array(z.string().max(200)).max(MAX_PHOTOS),
+  variants: z.array(saveVariantSchema).min(1).max(12),
+});
+export type SaveProduct = z.infer<typeof saveProductSchema>;
+
+export const visibleSchema = z.object({ visible: z.boolean() });
+export const saveCategorySchema = z.object({ nameUk: text(40).min(1), nameEn: text(40), icon: z.enum(CATEGORY_ICONS) });
+export type SaveCategory = z.infer<typeof saveCategorySchema>;
+export const orderIdsSchema = z.object({ ids: z.array(z.string().max(64)).min(1).max(100) });
+
+export interface AdminSettingsDto {
+  name: string;
+  settings: ShopSettings;
+}
+
+const inOrder = (h: { from: string; to: string }) => h.from < h.to;
+/** Only what has changed: every field is saved by itself. */
+export const patchSettingsSchema = z
+  .object({ ...settingsSchema.shape, name: text(60).min(1) })
+  .partial()
+  .strict()
+  .refine((s) => !s.managerHours || inOrder(s.managerHours), { path: ["managerHours"] })
+  .refine((s) => !s.pickup || (inOrder(s.pickup.hours) && s.pickup.addressUk !== ""), { path: ["pickup"] })
+  .refine((s) => Object.keys(s).length > 0);
+export type PatchSettings = z.infer<typeof patchSettingsSchema>;
+
+// ── Promo codes, banners, broadcasts, statistics (F-A5, F-A8, F-A9, F-A11) ──
+
+const localDay = z.string().regex(/^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/);
+
+export interface AdminPromoDto {
+  id: string;
+  code: string;
+  type: PromoType;
+  value: number;
+  minTotal: number | null;
+  categoryId: string | null;
+  /** The last day, "YYYY-MM-DD". */
+  validUntil: string | null;
+  expired: boolean;
+  maxUses: number | null;
+  oncePerCustomer: boolean;
+  active: boolean;
+  used: number;
+  /** Orders with it, without the cancelled ones; kopiyky. */
+  ordersTotal: number;
+}
+
+export const savePromoSchema = z
+  .object({
+    /** As it is stored: no spaces, capitals. */
+    code: z.string().max(60).transform((s) => s.replace(/\s+/g, "").toUpperCase()).pipe(z.string().regex(/^[\p{L}\d_-]{2,20}$/u)),
+    type: z.enum(["percent", "amount"]),
+    value: z.number().int().min(1).max(MAX_PRICE),
+    minTotal: z.number().int().min(1).max(MAX_PRICE).nullable(),
+    categoryId: z.string().max(64).nullable(),
+    validUntil: localDay.nullable(),
+    maxUses: z.number().int().min(1).max(1_000_000).nullable(),
+    oncePerCustomer: z.boolean(),
+    active: z.boolean(),
+  })
+  .refine((p) => p.type === "amount" || p.value <= 90, { path: ["value"] });
+export type SavePromo = z.input<typeof savePromoSchema>;
+
+/** Screens a banner or a broadcast may open. */
+export const linkSchema = z.string().max(120).regex(/^\/(?:|mia|catalog|(?:catalog|product)\/[\w:-]{1,96})$/);
+
+export const saveBannerSchema = z.object({ image: z.string().max(200), titleUk: text(60).min(1), titleEn: text(60), link: linkSchema });
+export type SaveBanner = z.infer<typeof saveBannerSchema>;
+
+export const broadcastSchema = z.object({
+  audience: z.enum(AUDIENCES),
+  textUk: text(MAX_BROADCAST_TEXT).min(1),
+  textEn: text(MAX_BROADCAST_TEXT),
+  image: z.string().max(200).nullable(),
+  button: z.object({ to: linkSchema, labelUk: text(40).min(1), labelEn: text(40) }).nullable(),
+});
+export type BroadcastForm = z.infer<typeof broadcastSchema>;
+
+export interface BroadcastDto {
+  id: string;
+  textUk: string;
+  audience: Audience;
+  status: "sending" | "done";
+  total: number;
+  sent: number;
+  failed: number;
+  clicks: number;
+  createdAt: number;
+}
+
+export interface BroadcastsDto {
+  broadcasts: BroadcastDto[];
+  people: Record<Audience, number>;
+  /** When the next one is allowed; null = now. */
+  nextAt: number | null;
+  demo: boolean;
+  uploads: boolean;
+}
+
+export interface StatsDto {
+  orders: number;
+  revenue: number;
+  average: number;
+  /** Share of the orders paid online, 0…100. */
+  online: number;
+  days: { date: string; revenue: number; orders: number }[];
+  top: { productId: string; nameUk: string; nameEn: string; qty: number; revenue: number }[];
+  mia: { dialogs: number; handed: number };
+}
+
+// ── Mia (F-AI1, F-A6, F-A7) ──
+
+/** A product under an answer and the variant that is meant. */
+export interface MiaPick {
+  productId: string;
+  variantId: string;
+}
+
+/** What the chat was opened from. */
+export const contextSchema = z.object({ type: z.enum(["product", "order"]), id: z.string().min(1).max(64) });
+export type MiaContext = z.infer<typeof contextSchema>;
+
+export const chatSchema = z.object({ text: z.string().trim().min(1).max(MAX_QUESTION * 4), context: contextSchema.optional() });
+
+/** `question` — the one Mia has just failed to answer. */
+export const handoverSchema = z.object({ question: z.string().trim().min(1).max(MAX_QUESTION).optional() });
+
+export interface MiaMessageDto {
+  id: string;
+  /** system = «{manager} на зв'язку». */
+  role: "user" | "assistant" | "manager" | "system";
+  text: string;
+  picks: MiaPick[];
+  at: number;
+}
+
+export interface MiaDialogDto {
+  status: DialogStatus;
+  messages: MiaMessageDto[];
+  /** The products of all picks, as they are now. */
+  products: CardDto[];
+  /** Questions left today. */
+  left: number;
+}
+
+/** Events of POST /ai/chat (07-ai §3.3). */
+export interface MiaEvents {
+  status: { status: "searching" };
+  delta: { text: string };
+  replace: { text: string };
+  products: { products: CardDto[]; picks: MiaPick[] };
+  handover: { text: string | null; left: number };
+  done: { status: DialogStatus; messageId?: string; left?: number; answer?: "answered" | "unknown" | "refused" | "handover" };
+  error: { code: ErrorCode };
+}
+
+export interface KbArticleDto {
+  id: string;
+  section: KbSection;
+  titleUk: string;
+  titleEn: string;
+  bodyUk: string;
+  bodyEn: string;
+  visible: boolean;
+  version: number;
+}
+export interface AdminKbDto {
+  articles: KbArticleDto[];
+}
+
+const kbFields = {
+  section: z.enum(KB_SECTIONS),
+  titleUk: text(120).min(1),
+  titleEn: text(120),
+  bodyUk: text(MAX_KB_TEXT).min(1),
+  bodyEn: text(MAX_KB_TEXT),
+  visible: z.boolean(),
+};
+/** `answers` — the key of the question Mia did not know. */
+export const saveKbSchema = z.object({ ...kbFields, version: z.number().int().optional(), answers: z.string().max(400).optional() });
+export type SaveKb = z.infer<typeof saveKbSchema>;
+export const testKbSchema = z.object({ question: z.string().trim().min(2).max(MAX_QUESTION), draft: z.object({ ...kbFields, id: z.string().max(64).nullable() }).nullable() });
+
+export interface AdminDialogRow {
+  id: string;
+  name: string;
+  status: DialogStatus;
+  lastText: string | null;
+  lastAt: number;
+}
+export interface AdminDialogDto extends Pick<MiaDialogDto, "status" | "messages" | "products"> {
+  id: string;
+  name: string;
+  username: string | null;
+  lang: Lang;
+  /** The demo's made-up chat: nobody would read an answer. */
+  example: boolean;
+}
+export const replySchema = z.object({ text: z.string().trim().min(1).max(3000) });
+
+export interface UnknownDto {
+  key: string;
+  sample: string;
+  count: number;
+  lastAt: number;
+}
+
+export interface TeamDto {
+  members: { tgId: number; name: string; username: string | null; role: Role; you: boolean }[];
+  /** Not in the demo: there everybody has a shop of their own. */
+  canInvite: boolean;
+}
 
 // ── Nova Poshta ──────────────────────────────────────────────────────────────
 

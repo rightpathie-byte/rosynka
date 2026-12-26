@@ -103,15 +103,19 @@ describe("who may enter", () => {
 
 describe("home", () => {
   it("counts what waits and the owner's day", async () => {
+    // Two orders of made-up buyers wait since the morning.
+    await as("owner");
+    const born = (await olena("GET", "/admin/home")).body;
+    expect(born.waiting.orders).toBe(2);
     const o = await order({}, 2);
     await order();
     await as("owner");
     const low = preset().products.filter((p) => p.visible).flatMap((p) => p.variants).filter((v) => v.stock - v.reserved > 0 && v.stock - v.reserved <= 3).length;
     const { waiting, today } = (await olena("GET", "/admin/home")).body;
-    expect(waiting).toEqual({ orders: 2, questions: 0, low });
-    expect(today).toMatchObject({ orders: 2, revenue: 3 * o.items[0]!.price });
+    expect(waiting).toEqual({ orders: 4, questions: 0, low });
+    expect(today).toMatchObject({ orders: 4, revenue: born.today.revenue + 3 * o.items[0]!.price });
     await move(o, { to: "cancelled", reason: "request" });
-    expect((await olena("GET", "/admin/home")).body).toMatchObject({ waiting: { orders: 1 }, today: { orders: 1 } });
+    expect((await olena("GET", "/admin/home")).body).toMatchObject({ waiting: { orders: 3 }, today: { orders: 3 } });
   });
 
   it("revenue: without the unpaid and the cancelled", () => {
@@ -125,8 +129,10 @@ describe("orders", () => {
   it("A-01: tabs with counts, search, the card", async () => {
     const o = await order({}, 2);
     const list = (q: string) => olena("GET", `/admin/orders?${q}`).then((r) => r.body);
-    expect(await list("status=new")).toMatchObject({ orders: [{ id: o.id, no: 1001, contactName: "Олена Коваль", count: 2, status: "new" }], counts: { new: 1 }, next: null });
-    expect((await list("status=confirmed")).orders).toEqual([]);
+    const { orders, counts, next } = await list("status=new");
+    expect(orders[0]).toMatchObject({ id: o.id, no: 1001, contactName: "Олена Коваль", count: 2, status: "new" });
+    expect([orders.length, counts.new, next]).toEqual([3, 3, null]);
+    expect((await list("status=confirmed")).orders.every((x: { status: string }) => x.status === "confirmed")).toBe(true);
     expect((await list(`q=${encodeURIComponent("коваль")}`)).orders).toHaveLength(1);
     expect((await list("q=1002")).orders).toEqual([]);
     expect(o).toMatchObject({ version: 1, phone: "+380671234567", paid: false, refund: null, events: [{ status: "new", by: null }] });

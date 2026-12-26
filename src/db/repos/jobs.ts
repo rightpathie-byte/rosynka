@@ -6,6 +6,7 @@ import { newId } from "../../core/ids";
 import { inIds } from "../batch";
 import type { Db } from "../client";
 import { customers, orderItems, orders, payments, scheduledJobs, tenants, users, type Order, type OrderItem, type Payment, type ScheduledJob, type Tenant, type User } from "../schema";
+import { syncOrderSql } from "./sheets";
 
 export type BuyerNews = "new_cod" | "paid" | "confirmed" | "shipped" | "pickup_ready" | "completed" | "cancelled" | "expired" | "refunded" | "too_late";
 export type TeamNews = "new" | "refund_failed" | "mismatch";
@@ -16,6 +17,7 @@ export const MESSAGE_KINDS = ["order_msg", "adm_msg"] as const;
 export function newsSql(tenantId: string, orderId: string, news: { buyer?: BuyerNews | null; team?: TeamNews | null }, now: number): SQL[] {
   const into = sql`insert into scheduled_jobs (id, tenant_id, kind, ref_id, run_at, status, attempts, created_at)`;
   return [
+    syncOrderSql(tenantId, orderId, now),
     ...(news.buyer ? [sql`${into} values (${newId()}, ${tenantId}, 'order_msg', ${`${orderId}:${news.buyer}`}, ${now}, 'pending', 0, ${now}) on conflict do nothing`] : []),
     ...(news.team
       ? [

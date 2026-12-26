@@ -131,7 +131,7 @@ export function Search() {
                 </>
               ) : (
                 <Empty title={t("search.empty", { q: word })} text={t("search.empty.hint")}>
-                  <Button small onClick={() => askMia(t("mia.looking", { q: word }))}>
+                  <Button small onClick={() => askMia({ question: t("mia.looking", { q: word }) })}>
                     {t("mia.ask")}
                   </Button>
                 </Empty>

@@ -66,7 +66,7 @@ describe("POST /bot/webhook", () => {
     expect(method).toBe("sendMessage");
     expect(body).toMatchObject({ chat_id: OLYA.id, parse_mode: "HTML", text: startText("uk", "Оля", "demo") });
     expect(body.text).toContain("демо-магазин");
-    expect(body.reply_markup).toEqual({ inline_keyboard: [[{ text: "🛍 Відкрити магазин", web_app: { url: "https://shop.test/" } }]] });
+    expect(body.reply_markup).toEqual({ inline_keyboard: [[{ text: "🛍 Відкрити магазин", web_app: { url: "https://shop.test/" } }], [{ text: "💧 Запитати Мію", callback_data: "ai:hello" }], [{ text: "⚙️ Увійти як адмін (демо)", web_app: { url: "https://shop.test/#/admin" } }]] });
   });
 
   it("/start in English, production: no demo line", async () => {
@@ -140,12 +140,12 @@ describe("commands", () => {
   const texts = () => tg.calls.map((c) => c.body.text);
 
   it("/shop, /orders, /mia, /help answer with a button to their screen; ?start=orders too", async () => {
-    const screens: Record<string, string> = { "/shop": "https://shop.test/", "/orders": "https://shop.test/#/orders", "/mia": "https://shop.test/#/mia", "/help": "https://shop.test/", "/start orders": "https://shop.test/#/orders" };
+    const screens: Record<string, string> = { "/shop": "https://shop.test/", "/orders": "https://shop.test/#/orders", "/help": "https://shop.test/", "/start orders": "https://shop.test/#/orders" };
     for (const [command, url] of Object.entries(screens)) {
       tg.calls.length = 0;
       await send(update(OLYA, command));
       expect(tg.calls, command).toHaveLength(1);
-      expect(tg.calls[0]!.body.reply_markup, command).toMatchObject({ inline_keyboard: [[{ web_app: { url } }]] });
+      expect((tg.calls[0]!.body.reply_markup as { inline_keyboard: unknown[][] }).inline_keyboard[0]![0], command).toMatchObject({ web_app: { url } });
     }
     await send(update(OLYA, "/help"));
     expect(texts().at(-1)).toContain("<b>Rosynka</b> у Telegram.");

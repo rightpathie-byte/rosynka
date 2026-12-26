@@ -55,7 +55,7 @@ export interface OrderPage {
   next: string | null;
 }
 
-/** Raw material of shop/stats.ts (stage 7). */
+/** Raw material of shop/stats.ts. */
 export interface StatsInputs {
   orders: { id: string; status: OrderStatus; paymentMethod: PaymentMethod; total: number; createdAt: number }[];
   items: { orderId: string; productId: string; nameUk: string; nameEn: string; qty: number; price: number }[];

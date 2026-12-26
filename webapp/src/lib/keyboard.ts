@@ -98,12 +98,15 @@ function glide(by: number): void {
 /** The keyboard is up: is the field really seen? Usually yes, and nothing happens. */
 function check(): void {
   const el = document.activeElement;
-  if (!isTextField(el)) return;
+  if (!isTextField(el) || inChat(el)) return;
   if (el.closest("[role=dialog]")) return el.scrollIntoView({ block: "nearest" });
   const { top, bottom } = el.getBoundingClientRect();
   const height = window.visualViewport?.height ?? window.innerHeight;
   if (top < edge(el) - 30 || bottom > height - 8) place(el);
 }
+
+/** The field of a chat already lies at the bottom: nothing is moved to it, and no room is made below. */
+const inChat = (el: Element | null) => !!el?.closest("[data-chat]");
 
 export function watchKeyboard(): void {
   // With a mouse there is no keyboard on the screen, and nothing has to move.
@@ -124,7 +127,7 @@ export function watchKeyboard(): void {
   });
   const set = (on: boolean) => {
     // Room to bring the last field of a page up. In pixels: the height of the window is about to change.
-    if (on && !typing.get()) document.documentElement.style.setProperty("--typing-room", `${Math.round(window.innerHeight * 0.6)}px`);
+    if (on && !typing.get()) document.documentElement.style.setProperty("--typing-room", inChat(document.activeElement) ? "0px" : `${Math.round(window.innerHeight * 0.6)}px`);
     const from = window.scrollY;
     typing.set(on);
     document.documentElement.toggleAttribute("data-typing", on);
@@ -141,6 +144,7 @@ export function watchKeyboard(): void {
       open = false;
     }
     set(true);
+    if (inChat(e.target)) return;
     if (!e.target.closest("[role=dialog]")) {
       if (!nativeReveal) place(e.target);
       else if (e.target.getAttribute("role") === "combobox") lift(e.target);

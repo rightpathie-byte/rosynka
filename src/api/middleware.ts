@@ -9,6 +9,7 @@ import { dataSourceFor } from "../data/source";
 import { enterShop, type Visit } from "../data/tenant";
 import { getDb } from "../db/client";
 import { countDemoChanges } from "../db/repos/demo";
+import { developerOf } from "../env";
 import type { AppEnv } from "./context";
 
 async function personOf(header: string | undefined, botToken: string, now: number): Promise<TelegramWebAppUser> {
@@ -20,10 +21,6 @@ async function personOf(header: string | undefined, botToken: string, now: numbe
   if (!Number.isSafeInteger(r.user.id) || typeof r.user.first_name !== "string") fail("UNAUTHORIZED");
   return r.user;
 }
-
-/** The developer's username without «@»; anything else than a username is as good as nothing. */
-export const developerOf = (env: { MODE: string; CONTACT_TELEGRAM?: string }): string | null =>
-  (env.MODE === "demo" && /^@?(\w{4,32})$/.exec(env.CONTACT_TELEGRAM?.trim() ?? "")?.[1]) || null;
 
 export const authenticate: MiddlewareHandler<AppEnv> = async (c, next) => {
   const now = clock.now();

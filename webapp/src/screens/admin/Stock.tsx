@@ -7,6 +7,7 @@ import { availability } from "../../../../src/shop/stock";
 import { saveStock, useStock } from "../../api/admin";
 import { Chip, ChipLine } from "../../components/Chip";
 import { BOX } from "../../components/Field";
+import { ProductsSwitch } from "../../components/ProductsSwitch";
 import { Screen } from "../../components/Screen";
 import { Empty, Load, RowsSkeleton } from "../../components/States";
 import { local } from "../../lib/format";
@@ -31,6 +32,7 @@ export function AdminStock() {
   const filter = stockFilter.use();
   return (
     <Screen tab title={t("adm.tab.stock")}>
+      <ProductsSwitch />
       <div className="mb-4">
         <ChipLine>
           {FILTERS.map((f) => (

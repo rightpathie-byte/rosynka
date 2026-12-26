@@ -9,6 +9,7 @@ import { ApiFailure, request } from "../api/client";
 import { getQuote, KEYS, orderChanged, putOrder, queryClient, useMe, useShop } from "../api/queries";
 import { Autocomplete } from "../components/Autocomplete";
 import { BottomBar } from "../components/BottomBar";
+import { Card } from "../components/Card";
 import { Chip } from "../components/Chip";
 import { BOX, Field, TextField } from "../components/Field";
 import { Screen } from "../components/Screen";
@@ -82,7 +83,7 @@ async function agree(e: unknown, t: ReturnType<typeof useT>, shop: ShopDto): Pro
         );
         if (a === null) return false;
         if (n === 0 && a === "other") {
-          askMia(product);
+          askMia({ question: t("mia.instead", { product }) });
           return false;
         }
         await put(i.variantId, a === "ok" ? n : 0);
@@ -371,18 +372,6 @@ function FormView({ q, shop, form: f, stale, refresh }: { q: QuoteDto; shop: Sho
 
 /** The order that has just been made: its screen opens without asking the server again. */
 export const justOrdered = createStore<OrderDto | null>(null);
-
-function Card({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-4 rounded-lg bg-surface p-4">
-      <header className="flex items-baseline justify-between gap-3">
-        <h2 className="t-h3">{title}</h2>
-        {note && <span className="t-caption text-text-2">{note}</span>}
-      </header>
-      {children}
-    </section>
-  );
-}
 
 function Option({ on, onClick, hint, children }: { on: boolean; onClick: () => void; hint?: string; children: ReactNode }) {
   return (

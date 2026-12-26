@@ -31,7 +31,7 @@ describe("demo", () => {
     expect(await source.product(v.tenant, "p_barrier")).toEqual(preset().products.find((p) => p.id === "p_barrier"));
     expect(await source.product(v.tenant, "p_nope")).toBeNull();
     expect([(await source.promos(v.tenant)).length, (await source.banners(v.tenant)).length]).toEqual([4, 3]);
-    expect([await source.kb(v.tenant), (await source.ordersForAdmin(v.tenant, {})).orders, await source.dialogsForAdmin(v.tenant, {})]).toEqual([[], [], []]);
+    expect([(await source.kb(v.tenant)).length, (await source.dialogsForAdmin(v.tenant, {})).length]).toEqual([10, 3]);
     for (const table of CATALOG_TABLES) expect(t.sqlite.prepare(`select * from ${table}`).all(), table).toEqual([]);
 
     // The second visit, and three parallel requests of a new visitor.
@@ -53,7 +53,7 @@ describe("demo", () => {
     const c = await ensureCustomer(t.db, v.tenant.id, v.user, NOW);
     expect(await rows(() => setCartItem(t.db, v.tenant.id, c.id, "v_calm_150", 2, NOW))).toBe(6);
     expect(await rows(() => buy(t.db, v, "v_vitaminc_30", 2))).toBe(14);
-    expect(await rows(() => copySections(t.db, v.tenant.id, preset(), ["products"]))).toBe(422);
+    expect(await rows(() => copySections(t.db, v.tenant.id, preset(), ["products"]))).toBe(431); // 422 then; three photos of sets were added in stage 12
   });
 
   it("the visitor owns the sandbox and sees what the chosen role sees", async () => {

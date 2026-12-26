@@ -56,6 +56,9 @@
     "CURRENCY": "UAH",
     "INITIAL_OWNER_IDS": "",
     "PAYMENT_PROVIDER": "mono",
+    // Mia's model: decided by `npm run ai:eval` (docs/07-ai.md §9).
+    "AI_PROVIDER": "workers-ai",
+    "AI_MODEL": "@cf/google/gemma-4-26b-a4b-it",
     "CF_ACCOUNT_ID": "ff59b89ca6d540a0b1c778c4b9213324",
     "DEMO_SHEET_ID": "",
     // Tests only: fake Telegram server. Empty = https://api.telegram.org.

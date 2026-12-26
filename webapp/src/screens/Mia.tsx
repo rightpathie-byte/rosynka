@@ -1,34 +1,128 @@
-// S-AI: so far only the place of the chat (stage 8). It shows the question it was opened with.
-import { Droplet } from "lucide-react";
-import { useState } from "react";
+// S-AI (AI-01, F-AI1): the chat with Mia.
+import { Headset } from "lucide-react";
+import { useEffect, useState } from "react";
+import type { MiaDialogDto } from "../../../shared/types";
+import { MAX_QUESTION } from "../../../shared/constants";
+import { asking, askAgain, askQuestion, callManager, useMia } from "../api/mia";
 import { Button } from "../components/Button";
+import { Chip } from "../components/Chip";
+import { Composer } from "../components/Composer";
+import { Bubble, Message, Typing } from "../components/Messages";
+import { MiaFace } from "../components/MiaFace";
 import { Screen } from "../components/Screen";
-import { getDirection, miaQuestion, replace } from "../lib/nav";
+import { Bone, Load } from "../components/States";
+import { ask } from "../lib/dialog";
+import { showError } from "../lib/errors";
+import { useChatScroll } from "../lib/chatScroll";
+import { getDirection, miaTopic } from "../lib/nav";
 import { useT } from "../texts";
+
+const CHIPS = ["mia.chip.dry", "mia.chip.pores", "mia.chip.delivery", "mia.chip.return"] as const;
+/** The counter appears for the last questions of the day. */
+const FEW = 5;
+/** The server sends no more: the beginning of a long chat is not here. */
+const FULL = 50;
 
 export function Mia() {
   // Opened from a product or an order, not by its tab: there is a way back.
   const [deeper] = useState(() => getDirection() === "forward");
   const t = useT();
-  const q = miaQuestion.use();
+  const dialog = useMia();
+  const call = async () => {
+    if ((await ask({ title: t("mia.human.title"), lines: [t("mia.human.text")], ok: t("mia.human.ok"), other: t("adm.no") })) === "ok") await callManager().catch(showError);
+  };
   return (
     <Screen tab back={deeper}>
-      <header className="mb-5 flex items-center gap-3">
-        <div className="flex size-10 items-center justify-center rounded-full rounded-bl-sm bg-accent-soft text-on-accent-soft" aria-hidden="true">
-          <Droplet size={20} strokeWidth={1.75} />
-        </div>
-        <h1 className="t-h3">{t("mia.title")}</h1>
-      </header>
-      <div className="flex flex-col items-start gap-3">
-        {q && <p className="t-body max-w-[80%] self-end rounded-md rounded-br-[4px] bg-accent px-3.5 py-2.5 text-on-accent">{q}</p>}
-        <div className="t-body max-w-[85%] rounded-md rounded-bl-[4px] bg-surface px-3.5 py-2.5">
-          <p>{t("mia.soon")}</p>
-          <p className="mt-1 text-text-2">{t("mia.soon.hint")}</p>
-        </div>
-        <Button small look="soft" onClick={() => replace("/catalog")}>
-          {t("mia.to_catalog")}
-        </Button>
+      <div className="chat flex min-h-[calc(100dvh-96px-var(--safe-top)-var(--safe-bottom))] flex-col">
+        <header className="mb-4 flex items-center gap-3">
+          <MiaFace className="size-10 rounded-bl-sm" iconSize={20} />
+          <div className="min-w-0 flex-1">
+            <h1 className="t-h3">{t("mia.title")}</h1>
+            <p className="t-caption text-text-2">{t("mia.subtitle")}</p>
+          </div>
+          {dialog.data?.status === "ai" && (
+            <button type="button" aria-label={t("mia.human")} className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface" onClick={() => void call()}>
+              <Headset size={20} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          )}
+        </header>
+        <Load
+          query={dialog}
+          skeleton={
+            <div className="flex flex-col gap-3">
+              <Bone className="h-24 w-4/5 rounded-md" />
+              <Bone className="h-11 w-1/2 self-end rounded-md" />
+              <Bone className="h-32 w-4/5 rounded-md" />
+            </div>
+          }
+        >
+          {(d) => <Chat dialog={d} />}
+        </Load>
       </div>
     </Screen>
+  );
+}
+
+function Chat({ dialog: d }: { dialog: MiaDialogDto }) {
+  const t = useT();
+  const now = asking.use();
+  const topic = miaTopic.use();
+  const busy = now !== null && !now.failed;
+  const people = d.status !== "ai";
+  const send = (text: string) => void askQuestion(text, topic?.context);
+  // «Нічого не знайшли» of the search asks by itself.
+  useEffect(() => {
+    const question = topic?.question;
+    if (!question) return;
+    miaTopic.set(null);
+    void askQuestion(question);
+  }, [topic]);
+  useChatScroll(`${d.messages.at(-1)?.id}|${now?.text.length}|${now?.failed}|${topic?.hello}`);
+  const hello = topic?.hello ?? (d.messages.length < FULL ? t("mia.hello") : null);
+  return (
+    <>
+      <div className="mb-4 flex flex-1 flex-col items-start gap-3" aria-live="polite">
+        {!topic?.hello && hello && <Bubble>{hello}</Bubble>}
+        {d.messages.map((m) => (
+          <Message key={m.id} message={m} products={d.products} side="buyer" />
+        ))}
+        {topic?.hello && <Bubble>{topic.hello}</Bubble>}
+        {now && <Bubble mine>{now.question}</Bubble>}
+        {busy && (now.text ? <Bubble>{now.text}</Bubble> : !people && <Typing label={t("mia.typing")} />)}
+        {now?.failed && <Failure code={now.failed} />}
+      </div>
+      {d.messages.length === 0 && !now && !topic && (
+        <div className="mb-2 flex flex-wrap gap-2">
+          {CHIPS.map((key) => (
+            <Chip key={key} onClick={() => send(t(key))}>
+              {t(key)}
+            </Chip>
+          ))}
+        </div>
+      )}
+      <Composer tab label={t(people ? "mia.to_manager" : "mia.field")} maxLength={MAX_QUESTION} busy={busy} onSend={send}>
+        <p className="t-caption mt-2 text-center text-text-2">{people ? t("mia.with_manager") : d.left <= FEW ? t("mia.left", { n: d.left }) : t("mia.disclaimer")}</p>
+      </Composer>
+    </>
+  );
+}
+
+function Failure({ code }: { code: NonNullable<NonNullable<ReturnType<typeof asking.get>>["failed"]> }) {
+  const t = useT();
+  const limit = code === "AI_LIMIT_USER";
+  return (
+    <>
+      <Bubble>{t(limit ? "mia.limit" : code === "RATE_LIMITED" ? "err.rate" : "mia.failed")}</Bubble>
+      <div className="flex flex-wrap gap-2">
+        {!limit && (
+          <Button small look="soft" onClick={() => void askAgain()}>
+            {t("mia.again")}
+          </Button>
+        )}
+        <Button small look="plain" onClick={() => void callManager().catch(showError)}>
+          {t("mia.human")}
+        </Button>
+      </div>
+    </>
   );
 }

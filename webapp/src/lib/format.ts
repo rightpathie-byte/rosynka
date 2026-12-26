@@ -21,11 +21,11 @@ export function perHundred(v: { price: number; amount: number; unit: Unit }, t: 
   return p === null ? null : t(v.unit === "g" ? "product.per_g" : "product.per_ml", { price: price(p, t.lang) });
 }
 
-/** The field of this language: nameOf(product, "name", lang) → nameUk / nameEn. */
+/** The field of this language: local(product, "name", lang) → nameUk / nameEn. No English text yet → the Ukrainian one. */
 export function local<K extends string>(o: Record<`${K}Uk` | `${K}En`, string>, key: K, lang: Lang): string;
 export function local<K extends string>(o: Record<`${K}Uk` | `${K}En`, string | null>, key: K, lang: Lang): string | null;
 export function local(o: Record<string, string | null>, key: string, lang: Lang): string | null {
-  return o[`${key}${lang === "uk" ? "Uk" : "En"}`] ?? null;
+  return (lang === "en" && o[`${key}En`]) || (o[`${key}Uk`] ?? null);
 }
 
 /** «14:59» of a countdown. */

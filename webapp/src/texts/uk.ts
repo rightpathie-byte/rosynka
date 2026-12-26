@@ -1,4 +1,6 @@
 // Mini App texts, Ukrainian. Wording: docs/04-flows.md. Texts marked «own» are not in the document.
+import type { ukAdmin } from "./uk.admin";
+
 export const uk = {
   "shop.name": "Rosynka",
 
@@ -39,6 +41,7 @@ export const uk = {
   "search.empty": "За запитом «{q}» нічого немає.",
   "search.empty.hint": "Опишіть Мії, що шукаєте, — вона підбере.",
   "search.clear": "Очистити", // own
+  "mia.instead": "Чим замінити {product}? Його вже немає в наявності.", // own
   "mia.looking": "Шукаю: {q}",
 
   // Catalog
@@ -248,7 +251,6 @@ export const uk = {
   "order.cancel": "Скасувати замовлення",
   "order.again": "Повторити замовлення",
   "order.question": "Питання щодо замовлення",
-  "order.about": "Замовлення {order_no}", // own: what Mia is asked about
   "order.cancel.title": "Скасувати замовлення {order_no}?",
   "order.cancel.yes": "Так, скасувати",
   "order.cancel.no": "Ні",
@@ -274,9 +276,6 @@ export const uk = {
 
   // Mia: the chat itself comes later
   "mia.title": "Мія · AI-консультантка",
-  "mia.soon": "Чат з Мією скоро відкриється тут.", // own, temporary (stage 8)
-  "mia.soon.hint": "А поки загляньте в каталог: пошук розуміє тип шкіри, проблему й компоненти.", // own, temporary
-  "mia.to_catalog": "До каталогу",
 
   // S-PAY-WAIT, S-PAY-FAIL, D-DEMO-PAY (F-B5, E-04)
   "pay.demo.title": "Демо-оплата",
@@ -310,71 +309,57 @@ export const uk = {
   "adm.tab.orders": "Замовлення",
   "adm.tab.stock": "Залишки",
   "adm.tab.more": "Ще", // own (05-design §5.2)
-  "adm.demo.as": "Демо · Ви дивитесь як:",
-  "adm.role.buyer": "Покупець",
-  "adm.role.owner": "Власник",
-  "adm.role.manager": "Менеджер",
-  "adm.demo.now": "Тепер ви {role}. Бачите те, що бачить {role} магазину.",
-  "adm.hello.morning": "Доброго ранку, {first_name}",
-  "adm.hello.day": "Доброго дня, {first_name}",
-  "adm.hello.evening": "Доброго вечора, {first_name}",
-  "adm.waiting": "Чекає на вас",
-  "adm.waiting.orders": "Нові замовлення",
-  "adm.waiting.questions": "Питання від покупців",
-  "adm.waiting.low": "Закінчуються",
-  "adm.today": "Сьогодні",
-  "adm.today.orders": "Замовлень",
-  "adm.today.revenue": "Виручка",
-  "adm.today.average": "Середній чек",
-  "adm.to_shop": "Перейти в магазин", // own
-  "adm.mia.soon": "Діалоги покупців з Мією з'являться тут.", // own, temporary (stage 7)
-  "adm.mia.soon.hint": "Поки що Мія ще не відповідає покупцям.", // own, temporary
-
-  // Admin: orders (F-A2)
-  "adm.orders.search": "Номер, ім'я або телефон",
-  "adm.orders.new": "Нові",
-  "adm.orders.confirmed": "Підтверджені",
-  "adm.orders.shipped": "Відправлені",
-  "adm.orders.completed": "Виконані",
-  "adm.orders.cancelled": "Скасовані",
-  "adm.orders.pending_payment": "Очікують оплати",
-  "adm.empty": "Тут поки порожньо",
-  "adm.more": "Показати ще", // own
-  "adm.order.write": "Написати",
-  "adm.order.call": "Подзвонити",
-  "adm.order.history": "Історія", // own
-  "adm.order.unpaid": "ще не оплачено", // own
-  "adm.order.reason": "Причина: {reason}",
   "adm.order.moved": "Статус змінено",
-  "adm.do.confirm": "Підтвердити",
-  "adm.do.ship": "Відправити",
-  "adm.do.ready": "Готово до видачі",
-  "adm.do.complete": "Позначити виконаним",
-  "adm.ship.ttn": "Номер ТТН",
-  "adm.ship.bad": "ТТН Нової пошти має 14 цифр",
-  "adm.ship.hint": "{n} з 14 цифр", // own
-  "adm.tell_buyer": "Покупець отримає повідомлення.",
-  "adm.cancel.why": "Причина скасування", // own
-  "adm.cancel.other": "Напишіть причину", // own
-  "adm.cancel.money": "Гроші {total} повернуться покупцю автоматично.",
-  "adm.reason.request": "На прохання покупця", // own: the buyer reads «на ваше прохання»
-  "adm.reason.out_of_stock": "Товару немає в наявності",
-  "adm.reason.no_contact": "Не вдалося зв'язатися",
-  "adm.reason.other": "Інше",
-  "adm.refund.pending": "Гроші повертаються покупцю", // own
-  "adm.refund.done": "Гроші повернуто покупцю", // own
-  "adm.refund.failed": "Не вдалося повернути гроші. Зробіть повернення вручну в кабінеті monobank.",
-
-  // Admin: stock (F-A4)
-  "adm.stock.all": "Усі",
-  "adm.stock.low": "Закінчуються (≤ 3)",
-  "adm.stock.sold_out": "Закінчились",
-  "adm.stock.reserved": "у резерві {n}",
-  "adm.stock.hidden": "приховано", // own
-  "adm.stock.is.low": "Закінчується", // own
-  "adm.stock.is.sold_out": "Закінчився", // own
   "adm.stock.saved": "Залишок оновлено",
-  "adm.stock.reserve": "У резерві {n} шт. — менше поставити не можна.", // own
+
+  // Admin: products and categories (F-A3)
+  "adm.tab.products": "Товари",
+  "adm.saved": "Збережено",
+  "adm.no": "Ні", // own
+
+  // Mia (F-AI1)
+  "mia.subtitle": "Відповідає за каталогом і правилами магазину",
+  "mia.hello": "Привіт! Я Мія, AI-консультантка Rosynka. Допоможу підібрати догляд під вашу шкіру, розповім про доставку чи оплату. З чого почнемо?",
+  "mia.hello.product": "Бачу, вас цікавить {product}. Що хочете дізнатися: кому підходить, як наносити чи з чим поєднувати?",
+  "mia.hello.order": "Питання щодо замовлення {order_no}. Чим допомогти?",
+  "mia.chip.dry": "Підбери догляд для сухої шкіри",
+  "mia.chip.pores": "Що допоможе з розширеними порами?",
+  "mia.chip.delivery": "Скільки йде доставка?",
+  "mia.chip.return": "Як повернути товар?",
+  "mia.field": "Напишіть питання…",
+  "mia.send": "Надіслати", // own
+  "mia.typing": "Мія пише…",
+  "mia.in_cart": "У кошику",
+  "mia.add_all": "Додати все · {total}",
+  "mia.human": "Покликати менеджера",
+  "mia.human.title": "Покликати менеджера?", // own
+  "mia.human.text": "Він побачить усю розмову. Мія помовчить, доки він відповідає.", // own
+  "mia.human.ok": "Покликати", // own
+  "mia.to_manager": "Напишіть менеджеру…", // own
+  "mia.with_manager": "Розмову веде менеджер. Його відповідь з'явиться тут і в чаті бота.", // own
+  "mia.left": "Залишилось питань на сьогодні: {n}", // own
+  "mia.disclaimer": "Мія — штучний інтелект і може помилятися. Важливе уточнюйте в менеджера.",
+  "mia.limit": "На сьогодні ліміт питань до Мії вичерпано. Менеджер із радістю відповість — покликати? Завтра я знову на зв'язку.",
+  "mia.failed": "Не вдалося відповісти — схоже, збій зв'язку. Спробуйте ще раз або покличте менеджера.",
+  "mia.again": "Спробувати ще раз", // own
+  "adm.kb.test.limit": "Запас відповідей Мії на сьогодні вичерпано. Спробуйте завтра.", // own
+  "adm.dlg.released": "Розмову повернуто Мії", // own
+  "adm.dlg.app_only": "Покупець заблокував бота: відповідь видно лише в застосунку", // own
+  "adm.sheet.no_access": "Немає доступу до таблиці. Перевірте, що ця адреса — редактор.",
+  "profile.remind": "Нагадувати про кошик", // own
+
+  // Demo mode (04-flows §5)
+  "demo.buyer": "Демо · Ви покупець",
+  "demo.open_admin": "Увійти в адмінку",
+  "demo.card": "Демо-режим", // own
+  "demo.reset": "Скинути демо",
+  "demo.reset.q": "Повернути всі дані демо-магазину до початкових? Ваші замовлення й зміни зникнуть.",
+  "demo.reset.done": "Демо оновлено: дані повернулися до початкових.",
+  "demo.remind": "Надіслати нагадування про кошик зараз",
+  "demo.remind.empty": "Спершу додайте щось у кошик",
+  "demo.remind.sent": "Надіслано. Перевірте чат з ботом", // own
+  "demo.remind.failed": "Бот не може вам написати. Відкрийте чат з ним і натисніть «Старт».", // own
+  "demo.example": "Це приклад розмови. Щоб відповісти покупцю, поставте питання Мії й покличте менеджера.", // own
 
   // Errors (§7) and states
   "err.generic": "Щось пішло не так. Спробуйте ще раз.",
@@ -396,4 +381,5 @@ export const uk = {
   "err.validation": "Перевірте заповнені поля.", // own
 } as const;
 
-export type TextKey = keyof typeof uk;
+/** The admin part has its own file: a buyer does not download it. */
+export type TextKey = keyof typeof uk | keyof typeof ukAdmin;

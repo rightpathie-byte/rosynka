@@ -83,21 +83,26 @@ function Details({ order: o }: { order: AdminOrderDto }) {
 
       <section className="rounded-lg bg-surface p-4">
         <p className="t-strong">{o.contactName}</p>
-        <div className="flex items-center justify-between gap-3">
-          <span className="t-body tabular-nums">{showPhone(o.phone)}</span>
-          <CopyButton text={o.phone} />
-        </div>
-        <div className="mt-3 flex gap-2">
-          {/* Without a username Telegram finds the person by the phone, if they let it. */}
-          <button type="button" className={ACTION} onClick={() => openTelegramLink(`https://t.me/${o.username ?? o.phone}`)}>
-            <MessageCircle size={18} strokeWidth={1.75} aria-hidden="true" />
-            {t("adm.order.write")}
-          </button>
-          <a className={ACTION} href={`tel:${o.phone}`} target={callTarget(tg?.platform)} rel="noopener">
-            <Phone size={18} strokeWidth={1.75} aria-hidden="true" />
-            {t("adm.order.call")}
-          </a>
-        </div>
+        {/* A made-up buyer of the demo has no phone. */}
+        {o.phone && (
+          <>
+            <div className="flex items-center justify-between gap-3">
+              <span className="t-body tabular-nums">{showPhone(o.phone)}</span>
+              <CopyButton text={o.phone} />
+            </div>
+            <div className="mt-3 flex gap-2">
+              {/* Without a username Telegram finds the person by the phone, if they let it. */}
+              <button type="button" className={ACTION} onClick={() => openTelegramLink(`https://t.me/${o.username ?? o.phone}`)}>
+                <MessageCircle size={18} strokeWidth={1.75} aria-hidden="true" />
+                {t("adm.order.write")}
+              </button>
+              <a className={ACTION} href={`tel:${o.phone}`} target={callTarget(tg?.platform)} rel="noopener">
+                <Phone size={18} strokeWidth={1.75} aria-hidden="true" />
+                {t("adm.order.call")}
+              </a>
+            </div>
+          </>
+        )}
       </section>
 
       <section className="flex flex-col gap-3 rounded-lg bg-surface p-4">

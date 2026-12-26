@@ -4,7 +4,8 @@ import { MAX_QTY } from "../../../shared/constants";
 import { newId } from "../../core/ids";
 import { rawBatch } from "../batch";
 import type { Db } from "../client";
-import { cartItems, carts, type Cart, type CartItem } from "../schema";
+import { cartItems, carts, type Cart, type CartItem, type User } from "../schema";
+import { HOUR_MS } from "../../core/time";
 
 export interface CartWithItems extends Cart {
   items: CartItem[];
@@ -29,7 +30,7 @@ export function emptyCartSql(tenantId: string, cart: Pick<Cart, "id" | "updatedA
     // batch stops on NULL in a NOT NULL column.
     sql`update tenants set seed = null where id = ${tenantId} and not exists (select 1 from carts where id = ${cart.id} and tenant_id = ${tenantId} and updated_at = ${cart.updatedAt})`,
     sql`delete from cart_items where tenant_id = ${tenantId} and cart_id = ${cart.id}`,
-    sql`update carts set promo_code = null, updated_at = ${Math.max(now, cart.updatedAt + 1)} where id = ${cart.id} and tenant_id = ${tenantId}`,
+    sql`update carts set promo_code = null, reminded_at = null, updated_at = ${Math.max(now, cart.updatedAt + 1)} where id = ${cart.id} and tenant_id = ${tenantId}`,
   ];
 }
 
@@ -60,6 +61,32 @@ export async function setCartItems(db: Db, tenantId: string, customerId: string,
       from json_each(${JSON.stringify(lines.map((l) => [l.variantId, l.qty]))}) where true
       on conflict (cart_id, variant_id) do update set qty = excluded.qty`,
   ]);
+}
+
+// ── The reminder (F-B8) ──
+
+/** This long after the last change; a cart the cron has missed for an hour more is let go. */
+export const REMIND_AFTER_MS = 2 * HOUR_MS;
+export const REMIND_WINDOW_MS = HOUR_MS;
+
+/** Cron: carts of all shops left with goods in them, by people who have not ordered since and may be reminded. */
+export async function forgottenCarts(db: Db, now: number, limit: number): Promise<{ id: string; tenantId: string; customerId: string; lang: User["lang"] }[]> {
+  const [r] = await rawBatch(db, [
+    sql`select c.id, c.tenant_id as tenantId, c.customer_id as customerId, u.lang from carts c
+      join customers b on b.id = c.customer_id join users u on u.tg_id = b.tg_id join tenants t on t.id = c.tenant_id
+      where c.updated_at > ${now - REMIND_AFTER_MS - REMIND_WINDOW_MS} and c.updated_at <= ${now - REMIND_AFTER_MS} and c.reminded_at is null
+        and b.cart_remind_opt_in = 1 and u.bot_blocked = 0 and coalesce(json_extract(t.settings, '$.cartReminder'), 1) = 1
+        and exists (select 1 from cart_items i where i.cart_id = c.id)
+        and not exists (select 1 from orders o where o.tenant_id = c.tenant_id and o.customer_id = c.customer_id and o.created_at >= c.updated_at)
+      order by c.updated_at limit ${limit}`,
+  ]);
+  return (r?.results ?? []) as { id: string; tenantId: string; customerId: string; lang: User["lang"] }[];
+}
+
+/** Once per cart; an order starts a new one. false = another run was faster. */
+export async function claimReminder(db: Db, tenantId: string, cartId: string, now: number): Promise<boolean> {
+  const [r] = await rawBatch(db, [sql`update carts set reminded_at = ${now} where id = ${cartId} and tenant_id = ${tenantId} and reminded_at is null`]);
+  return r?.meta.changes === 1;
 }
 
 /** Pieces in the cart, for the badge. */

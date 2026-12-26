@@ -3,7 +3,8 @@ import type { BannerDto, CardDto, CategoryDto, Delivery, OrderDto, ProductDto, V
 import type { AdminOrder, Banner, CatalogProduct, Category, Product, Variant } from "../data/types";
 import { available } from "../shop/stock";
 
-export const categoryDto = ({ id, nameUk, nameEn, icon, tint }: Category): CategoryDto => ({ id, nameUk, nameEn, icon, tint });
+/** `covers`: photos of the preset's categories. */
+export const categoryDto = (covers: Readonly<Record<string, string>>) => ({ id, nameUk, nameEn, icon, tint }: Category): CategoryDto => ({ id, nameUk, nameEn, icon, tint, image: covers[id] ?? null });
 export const bannerDto = ({ id, image, titleUk, titleEn, link }: Banner): BannerDto => ({ id, image, titleUk, titleEn, link });
 
 const variantDto = (v: Variant): VariantDto => ({

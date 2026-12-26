@@ -6,12 +6,23 @@ import { requireRole } from "../../core/auth/roles";
 import { fail } from "../../core/http/errors";
 import { dayRangeUtc, localDate } from "../../core/time";
 import { countWaiting } from "../../db/repos/dialogs";
-import { countByStatus } from "../../db/repos/orders";
+import { syncState } from "../../db/repos/sheets";
 import { summary } from "../../shop/stats";
 import { availability } from "../../shop/stock";
 import type { AppEnv } from "../context";
+import { adminBannerRoutes } from "./banners";
+import { adminBroadcastRoutes } from "./broadcasts";
+import { adminDialogRoutes } from "./dialogs";
+import { adminKbRoutes } from "./kb";
+import { adminMediaRoutes } from "./media";
 import { adminOrderRoutes } from "./orders";
+import { adminCategoryRoutes, adminProductRoutes } from "./products";
+import { adminPromoRoutes } from "./promos";
+import { adminSettingsRoutes } from "./settings";
+import { adminSheetRoutes } from "./sheets";
+import { adminStatsRoutes } from "./stats";
 import { adminStockRoutes } from "./stock";
+import { adminTeamRoutes } from "./team";
 
 /** The first word of the address → its section; what is not here is not an address of the admin part. */
 const SECTION_OF: Record<string, AdminSection> = {
@@ -49,14 +60,27 @@ export const adminRoutes = new Hono<AppEnv>()
   })
   .get("/home", async (c) => {
     const { db, tenant, source, role, now, tz } = c.var.ctx;
-    const [counts, questions, { products }, today] = await Promise.all([
-      countByStatus(db, tenant.id),
+    const [counts, questions, { products }, today, sheet] = await Promise.all([
+      source.orderCounts(tenant),
       countWaiting(db, tenant.id),
       source.catalog(tenant),
       role === "owner" ? source.statsInputs(tenant, dayRangeUtc(localDate(now, tz), tz)) : null,
+      role === "owner" && tenant.sheetsId && tenant.mode === "production" ? syncState(db, tenant.id) : null,
     ]);
     const low = products.filter((p) => p.visible).flatMap((p) => p.variants).filter((v) => availability(v).state === "low").length;
-    return c.json({ waiting: { orders: counts.new ?? 0, questions, low }, today: today && summary(today.orders) } satisfies AdminHomeDto);
+    return c.json({ waiting: { orders: counts.new ?? 0, questions, low }, today: today && summary(today.orders), sheetsLate: sheet?.late ?? false } satisfies AdminHomeDto);
   })
   .route("/orders", adminOrderRoutes)
-  .route("/stock", adminStockRoutes);
+  .route("/stock", adminStockRoutes)
+  .route("/products", adminProductRoutes)
+  .route("/categories", adminCategoryRoutes)
+  .route("/media", adminMediaRoutes)
+  .route("/sheets", adminSheetRoutes)
+  .route("/settings", adminSettingsRoutes)
+  .route("/team", adminTeamRoutes)
+  .route("/promos", adminPromoRoutes)
+  .route("/banners", adminBannerRoutes)
+  .route("/broadcasts", adminBroadcastRoutes)
+  .route("/stats", adminStatsRoutes)
+  .route("/kb", adminKbRoutes)
+  .route("/dialogs", adminDialogRoutes);

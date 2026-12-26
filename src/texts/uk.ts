@@ -22,7 +22,6 @@ export const uk = {
   "btn.shop": "🛍 Відкрити магазин",
   "msg.orders.text": "Ваші замовлення й статуси доставки — тут.",
   "btn.orders": "📦 Мої замовлення",
-  "msg.mia.text": "Напишіть Мії просто сюди, в чат, — або відкрийте чат у застосунку.",
   "btn.mia": "💧 Чат з Мією",
   "msg.help.text": "<b>{shop_name}</b> у Telegram.\n/shop — магазин\n/orders — мої замовлення\n/mia — запитати консультантку\n/lang — мова\nБудь-яке питання можна просто написати в чат — відповість Мія, AI-консультантка.",
   "btn.help": "🛍 Магазин",
@@ -88,6 +87,114 @@ export const uk = {
   "btn.admin.demo": "⚙️ Увійти як адмін (демо)",
   "adm.enter.text": "Замовлення й залишки магазину — в адмінці.",
   "btn.admin": "⚙️ Відкрити адмінку",
+  "msg.invite_ok.text": "Ви в команді <b>{shop_name}</b> як менеджер. Нові замовлення й питання покупців приходитимуть сюди.",
+  "btn.news_off": "Відписатися від новин",
+  "btn.news_on": "Підписатися знову",
+  "msg.unsub.text": "Готово, новин більше не буде. Повідомлення про ваші замовлення приходитимуть як і раніше.",
+  "news.on.text": "Готово, ви знову отримуватимете новини магазину.", // own
+
+  "mia.chip.dry": "Підбери догляд для сухої шкіри",
+  "mia.chip.pores": "Що допоможе з розширеними порами?",
+  "mia.chip.delivery": "Скільки йде доставка?",
+  "mia.chip.return": "Як повернути товар?",
+  "bot.mia.hello": "Привіт! Я Мія, AI-консультантка Rosynka 💧 Допоможу підібрати догляд під вашу шкіру, розповім про доставку чи оплату. З чого почнемо?",
+  "btn.ask_mia": "💧 Запитати Мію",
+  "mia.unknown": "Точної відповіді в мене немає, а вигадувати не хочу. Передати питання менеджеру? Зазвичай відповідає протягом години в робочий час.",
+  "mia.would_handover": "(Мія передала б цю розмову менеджеру.)", // own
+  "msg.handover.text": "Передаю розмову менеджеру — він бачитиме все, про що ми говорили. Відповідь прийде сюди ж, зазвичай протягом години.",
+  "msg.handover.closed": "Передаю розмову менеджеру. Зараз неробочий час, тож відповідь прийде {next_open} (з {open_time}).",
+  "day.today": "сьогодні", // own
+  "day.tomorrow": "завтра", // own
+  "msg.human_joined.text": "👤 {manager_name} з Rosynka на зв'язку.",
+  "chat.manager": "{text}", // own
+  "msg.back_to_ai.text": "Менеджер завершив розмову. Якщо будуть питання — пишіть, я на зв'язку 💧",
+  "ai.back_late": "Вибачте, менеджер не встиг відповісти. Я знову на зв'язку — можу допомогти чи передати питання ще раз.",
+  "msg.adm_handover.title": "<b>Покупець просить менеджера</b>",
+  "adm.handover.quote": "<blockquote>{customer_name} · {lang}\n«{last_customer_messages}»</blockquote>",
+  "adm.handover.mia": "Мія: «{ai_summary}»",
+  "adm.handover.hint": "<i>Відповідайте на це повідомлення — покупець отримає відповідь від імені магазину.</i>",
+  "btn.dialog": "Відкрити діалог",
+  "btn.release": "Повернути Мії",
+  "msg.adm_relay.text": "💬 {customer_name}: {text}",
+  "msg.adm_sent.text": "Надіслано покупцю",
+  "adm.app_only": "Покупець заблокував бота. Відповідь видно лише в чаті застосунку.", // own
+  "adm.released": "Розмову повернуто Мії", // own
+  "adm.released.before": "Розмова вже в Мії", // own
+  "msg.ai_limit_user.text": "На сьогодні ліміт питань до Мії вичерпано. Менеджер із радістю відповість — покликати? Завтра я знову на зв'язку.",
+  "msg.ai_limit_shop.text": "Зараз у мене забагато розмов. Передаю ваше питання менеджеру — відповідь прийде сюди.",
+  "msg.ai_slow.text": "Ще трохи, збираю відповідь…",
+  "msg.ai_fail.text": "Не вдалося відповісти — схоже, збій зв'язку. Спробуйте ще раз або покличте менеджера.",
+  "btn.human": "👤 Покликати менеджера",
+  "btn.add": "+ У кошик",
+  "btn.more": "Детальніше",
+  "btn.in_cart": "✓ У кошику · Оформити",
+  "btn.show_all": "Показати всі {n}",
+  "chat.added": "Додано в кошик", // own
+  "chat.sold_out": "немає в наявності", // own
+  "chat.left": "залишилось {n}", // own
+  "chat.more_cards": "І ще товарів: {n}", // own
+  "chat.text_only": "Поки що я розумію лише текст. Опишіть, будь ласка, словами.",
+  "chat.too_fast": "Забагато повідомлень поспіль. Спробуйте за хвилину.", // own
+
+  // Google Sheets (F-A10)
+  "sheet.id": "ID",
+  "sheet.no": "Номер",
+  "sheet.date": "Дата",
+  "sheet.status": "Статус",
+  "sheet.name": "Покупець",
+  "sheet.phone": "Телефон",
+  "sheet.items": "Товари",
+  "sheet.total": "Сума",
+  "sheet.discount": "Знижка",
+  "sheet.promo": "Промокод",
+  "sheet.delivery": "Доставка",
+  "sheet.city": "Місто",
+  "sheet.warehouse": "Відділення",
+  "sheet.ttn": "ТТН",
+  "sheet.payment": "Оплата",
+  "sheet.comment": "Коментар",
+  "sheet.status.pending_payment": "Очікує оплати",
+  "sheet.status.new": "Прийнято",
+  "sheet.status.confirmed": "Підтверджено",
+  "sheet.status.shipped": "В дорозі",
+  "sheet.status.completed": "Виконано",
+  "sheet.status.cancelled": "Скасовано",
+  "sheet.status.expired": "Час оплати минув",
+  "sheet.buyer": "Покупець",
+  "sheet.delivery.np": "Нова пошта",
+  "sheet.delivery.pickup": "Самовивіз",
+  "sheet.pay.cod": "При отриманні",
+  "sheet.pay.paid": "Карткою, оплачено",
+  "sheet.pay.none": "Карткою, не оплачено",
+  "sheet.pay.refunded": "Гроші повернено",
+
+  // MSG-CART-REMIND (F-B8)
+  "cart.remind.text": "Ваш кошик чекає 💧\n{items}{more} — разом {total}.",
+  "msg.cart_remind.free": "До безкоштовної доставки бракує лише {amount}.",
+  "cart.remind.more": " та ще {n}",
+  "cart.remind.off": "Добре, про кошик більше не нагадуватимемо. Повідомлення про ваші замовлення приходитимуть як і раніше.", // own
+  "btn.checkout": "Оформити",
+  "btn.remind_off": "Більше не нагадувати",
+
+  // The developer's daily report (09-quality §5)
+  "report.title": "Rosynka · звіт за {date}",
+  "report.sandboxes": "Нових демо-магазинів: {n}",
+  "report.orders": "Замовлень: {n}",
+  "report.payments": "Оплат карткою: {n} на {amount}",
+  "report.mia": "Питань до Мії: {n} · передано менеджеру: {handed} · без відповіді: {unknown}",
+  "report.neurons": "Нейрони: {n} ({pct}% денного запасу)",
+  "report.d1": "База: записано {written} ({written_pct}%), прочитано {read} ({read_pct}%)",
+  "report.d1_off": "База: немає ключа CF_ANALYTICS_TOKEN, ліміти не видно",
+  "report.d1_fail": "База: Cloudflare не відповів",
+  "report.errors": "Помилок у журналі: {n}",
+
+  // MSG-DEV (F-D4)
+  "msg.dev.text":
+    "Цей магазин — демо Telegram-магазину з AI-консультантом. Такий самий можна запустити для вашого бізнесу: ваші товари, оплата, доставка, база знань.\nНапишіть розробнику — обговоримо задачу.",
+  "btn.dev": "💬 Хочу такий магазин",
+  "btn.dev_write": "✉️ Написати розробнику",
+
+  "err.invite": "Запрошення недійсне або вже використане. Попросіть нове у власника.",
   "err.no_access": "Цей розділ доступний лише команді магазину.",
   "demo.manager": "<i>Демо: так отримає менеджер магазину.</i>",
 

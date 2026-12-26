@@ -42,7 +42,7 @@ function Details({ order: o }: { order: OrderDetailsDto }) {
   const [busy, setBusy] = useState(false);
   const no = t("order.no", { no: o.no });
   const pickup = shop?.settings.pickup;
-  const question = () => askMia(t("order.about", { order_no: no }));
+  const question = () => askMia({ context: { type: "order", id: o.id }, hello: t("mia.hello.order", { order_no: no }) });
   const manager = /^@?(\w{4,32})$/.exec(shop?.settings.contacts.telegram ?? "")?.[1];
 
   const unpaid = o.status === "pending_payment";

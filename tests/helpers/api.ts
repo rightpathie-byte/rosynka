@@ -49,7 +49,7 @@ export function testApi(over: Partial<Env> = {}): TestApi {
       const auth = `tma ${await signInitData(user, Math.floor(clock.now() / 1000))}`;
       const res = await app.request(`/api${path}`, { method, headers: { Authorization: auth, "Content-Type": "application/json", ...headers }, body: body === undefined ? undefined : JSON.stringify(body) }, env);
       const text = await res.text();
-      return { status: res.status, headers: res.headers, body: text ? JSON.parse(text) : null };
+      return { status: res.status, headers: res.headers, body: !text ? null : /event-stream/.test(res.headers.get("Content-Type") ?? "") ? text : JSON.parse(text) };
     },
   };
 }

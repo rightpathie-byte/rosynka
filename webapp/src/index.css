@@ -120,6 +120,20 @@
   html[data-typing] main {
     padding-bottom: var(--typing-room, 50vh);
   }
+  .pick {
+    animation: pick 240ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  @keyframes pick {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pick {
+      animation: none;
+    }
+  }
   button {
     font-family: inherit;
     color: inherit;
@@ -251,4 +265,12 @@
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* A chat: its field lies right above the keyboard. Outside the layers, to win over the paddings of the screen. */
+html[data-typing] main:has([data-chat]) {
+  padding-bottom: 0;
+}
+html[data-typing] .chat {
+  min-height: calc(100dvh - 16px - var(--safe-top));
 }

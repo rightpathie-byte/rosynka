@@ -3,15 +3,11 @@
 //   npm run init-shop -- --local   → the local database of `npm run dev`
 // Asks everything in the terminal. Any answer can be a flag instead: --name --owners --lang --preset; --yes skips the
 // last question; --config <file> reads another wrangler config.
-import { execFileSync } from "node:child_process";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { createInterface } from "node:readline/promises";
 import { parseArgs } from "node:util";
-import type { AnyD1Database } from "drizzle-orm/d1";
-import { getPlatformProxy, unstable_readConfig } from "wrangler";
 import { createShop, newShopSchema, type NewShop } from "../src/data/newShop";
-import { getDb } from "../src/db/client";
 import { DEFAULT_PRESET } from "../src/presets";
+import { checkAccount, readConfig, report, shopDatabase, Stop, withDb } from "./lib/shopDb";
 
 const text = { type: "string" } as const;
 const { values: flags } = parseArgs({
@@ -26,10 +22,7 @@ const { values: flags } = parseArgs({
   },
 });
 
-class Stop extends Error {}
-
-const config = unstable_readConfig({ config: flags.config });
-const d1 = config.d1_databases.find((d) => d.binding === "DB");
+const config = readConfig(flags.config);
 
 // Lines are read as a stream, not with rl.question(): several answers pasted at once are not lost.
 const rl = createInterface({ input: process.stdin, output: process.stdout });
@@ -53,9 +46,8 @@ async function ask<K extends keyof NewShop>(key: K, question: string, parse: (ra
 }
 
 async function main(): Promise<void> {
-  if (!d1?.database_id) throw new Stop(`У ${flags.config} немає бази D1 з binding "DB" і database_id.`);
-  if (config.vars.MODE !== "production") throw new Stop(`У ${flags.config} стоїть MODE="${String(config.vars.MODE)}". Магазин створюється лише для MODE="production": у демо кожен відвідувач отримує свій.`);
-  if (!flags.local && flags.config === "wrangler.jsonc") execFileSync(process.execPath, ["--import", "tsx", "scripts/check-account.ts"], { stdio: "inherit" });
+  const d1 = shopDatabase(config, flags.config);
+  if (!flags.local && flags.config === "wrangler.jsonc") checkAccount();
 
   const where = flags.local ? "на цьому комп'ютері" : "на Cloudflare";
   console.log(`База: ${d1.database_name ?? d1.database_id} (${where})\n`);
@@ -68,33 +60,17 @@ async function main(): Promise<void> {
   console.log(`\nСтворюю: «${shop.name}», власників: ${new Set(shop.owners).size}, база ${where}.`);
   if (!flags.yes && !/^(так|т|yes|y)$/i.test(await answer("Усе правильно? (так/ні)"))) throw new Stop("Скасовано, нічого не створено.");
 
-  // A config with the database only: nothing else of the Worker is started.
-  mkdirSync(".wrangler", { recursive: true });
-  const configPath = ".wrangler/init-shop.json";
-  const { binding, database_id, database_name } = d1;
-  writeFileSync(
-    configPath,
-    JSON.stringify({ name: config.name, account_id: config.account_id, compatibility_date: config.compatibility_date, d1_databases: [{ binding, database_id, database_name, remote: !flags.local }] }),
-  );
-  const proxy = await getPlatformProxy<{ DB: AnyD1Database }>({ configPath, remoteBindings: !flags.local, persist: { path: ".wrangler/state/v3" } });
-  try {
-    const { created, tenant } = await createShop(getDb(proxy.env.DB), shop, Date.now(), String(config.vars.DEFAULT_TIMEZONE));
+  await withDb(config, flags.config, flags.local, async (db) => {
+    const { created, tenant } = await createShop(db, shop, Date.now(), String(config.vars.DEFAULT_TIMEZONE));
     if (!created) throw new Stop(`У цій базі вже є магазин «${tenant.name}». Нічого не змінено.`);
     console.log(`✅ Магазин «${tenant.name}» створено з товарами пресету.`);
-  } finally {
-    await proxy.dispose();
-    rmSync(configPath, { force: true });
-  }
+  });
 }
 
 try {
   await main();
 } catch (e) {
-  const chain = e instanceof Error ? `${e.message} ${e.cause instanceof Error ? e.cause.message : ""}` : String(e);
-  if (e instanceof Stop) console.error(`❌ ${e.message}`);
-  else if (chain.includes("no such table")) console.error(`❌ У базі немає таблиць. Спершу: npm run db:migrate:${flags.local ? "local" : "remote"}`);
-  else console.error("❌ Не вдалося створити магазин:", e);
-  process.exitCode = 1;
+  report(e, "Не вдалося створити магазин", flags.local);
 } finally {
   rl.close();
 }

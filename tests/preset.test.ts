@@ -1,8 +1,9 @@
 // The demo catalog is the one in docs/03-brand.md §4.
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { fromMask, SKIN_TYPES, staticImage } from "../shared/constants";
+import { fromMask, MEDIA_WIDTHS, SKIN_TYPES, staticImage } from "../shared/constants";
 import { DEFAULT_SETTINGS, ingredientSchema, parseSettings, settingsSchema } from "../shared/types";
+import { newFacts, problemOf } from "../src/ai/guard";
 import { availability } from "../src/shop/stock";
 import { preset } from "./helpers/shop";
 
@@ -76,5 +77,30 @@ describe("preset cosmetics", () => {
     expect(settingsSchema.parse(p.settings)).toEqual(p.settings);
     expect(parseSettings(JSON.stringify({ holdMin: 30, aiDailyLimit: "many", freeDeliveryFrom: null }))).toEqual({ ...DEFAULT_SETTINGS, holdMin: 30, freeDeliveryFrom: null });
     for (const bad of [null, "", "{", "[]", "7"]) expect(parseSettings(bad)).toEqual(DEFAULT_SETTINGS);
+  });
+});
+
+describe("stage 12: content", () => {
+  const texts = p.products.flatMap((x) => [x.shortUk, x.shortEn, x.descUk, x.descEn, x.usageUk, x.usageEn, x.cautionsUk, x.cautionsEn].map((text) => [x.id, text] as const));
+
+  it("every product has a description of 2–3 sentences and its use, in both languages", () => {
+    for (const x of p.products) {
+      for (const text of [x.descUk, x.descEn]) expect(text.split(/[.!?](?:\s|$)/).filter(Boolean).length, `${x.id}: ${text}`).toBeGreaterThanOrEqual(2);
+      expect(x.descUk, x.id).toMatch(/[а-яіїєґ]/i);
+      expect([x.descEn, x.usageEn].join(" "), x.id).not.toMatch(/[а-яіїєґ]/i);
+      expect([x.descUk, x.usageUk].join(" "), x.id).not.toMatch(/[ыэъё]/i);
+      expect(x.usageUk && x.usageEn, x.id).toBeTruthy();
+      expect([x.descUk, x.descEn, x.usageUk, x.usageEn].every((s) => s.length <= 700), x.id).toBe(true);
+    }
+  });
+
+  it("no medical promises anywhere in the preset", () => {
+    for (const [id, text] of texts) expect(problemOf(text, newFacts(), { prices: [], freeDeliveryFrom: null }), `${id}: ${text}`).toBeNull();
+  });
+
+  it("every photo of the preset is made, in all four sizes", () => {
+    const photos = [...p.products.flatMap((x) => x.images.map((i) => i.src)), ...p.banners.map((b) => b.image!), ...Object.values(p.covers), ...["onb_1", "onb_2", "onb_3", "avatar"].map((n) => `/media/rosynka/${n}`)];
+    expect(new Set(photos).size).toBe(62);
+    for (const src of new Set(photos)) for (const w of MEDIA_WIDTHS) expect(existsSync(`webapp/public${staticImage(src, w)}`), `${src} ${w}`).toBe(true);
   });
 });

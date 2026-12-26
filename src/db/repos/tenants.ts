@@ -1,7 +1,7 @@
 // Shops and their teams. Every repository function takes tenantId right after db, except the ones that FIND the
 // shop of a request (listed in tests/access.test.ts).
-import { and, eq, lt } from "drizzle-orm";
-import type { DemoView, Lang, Role } from "../../../shared/types";
+import { and, eq, lt, sql, type SQL } from "drizzle-orm";
+import type { DemoView, Lang, Role, ShopSettings } from "../../../shared/types";
 import type { Db } from "../client";
 import { memberships, tenants, users, type Tenant } from "../schema";
 
@@ -32,6 +32,16 @@ export async function touchTenant(db: Db, tenantId: string, now: number): Promis
 /** The demo's role switch (F-A1). */
 export async function setDemoView(db: Db, tenantId: string, view: DemoView): Promise<void> {
   await db.update(tenants).set({ demoView: view }).where(and(eq(tenants.id, tenantId), eq(tenants.mode, "demo")));
+}
+
+/** Field by field inside the stored JSON: two settings changed at once don't undo each other. */
+export function patchSettingsSql(tenantId: string, name: string | undefined, settings: Partial<ShopSettings>): SQL[] {
+  const fields = Object.entries(settings).filter(([, v]) => v !== undefined);
+  const pairs = fields.map(([key, value]) => sql`${`$.${key}`}, json(${JSON.stringify(value)})`);
+  return [
+    ...(name === undefined ? [] : [sql`update tenants set name = ${name} where id = ${tenantId}`]),
+    ...(pairs.length === 0 ? [] : [sql`update tenants set settings = json_set(settings, ${sql.join(pairs, sql`, `)}) where id = ${tenantId}`]),
+  ];
 }
 
 /** Telegram ids of the shop's team that can be written to. */

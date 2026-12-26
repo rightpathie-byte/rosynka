@@ -3,6 +3,8 @@ import { Bot } from "grammy";
 import type { Env } from "../env";
 import { registerCommands } from "./handlers/commands";
 import { registerAdmin } from "./handlers/admin";
+import { registerNews } from "./handlers/news";
+import { registerText, type Later } from "./handlers/text";
 import { registerStart } from "./handlers/start";
 
 type BotInfo = NonNullable<ConstructorParameters<typeof Bot>[1]>["botInfo"];
@@ -25,7 +27,8 @@ function botInfoFromEnv(env: Pick<Env, "BOT_TOKEN" | "BOT_USERNAME">): BotInfo {
   } as BotInfo;
 }
 
-export function createBot(env: Env): Bot {
+/** `later` — for work the webhook does not wait for. */
+export function createBot(env: Env, later: Later = async (work) => void (await work)): Bot {
   const bot = new Bot(env.BOT_TOKEN, {
     botInfo: botInfoFromEnv(env),
     client: env.TELEGRAM_API_ROOT ? { apiRoot: env.TELEGRAM_API_ROOT } : undefined,
@@ -35,5 +38,8 @@ export function createBot(env: Env): Bot {
   registerStart(people, env);
   registerCommands(people, env);
   registerAdmin(people, env);
+  registerNews(people, env);
+  // The last one: whatever nobody above has taken.
+  registerText(people, env, later);
   return bot;
 }

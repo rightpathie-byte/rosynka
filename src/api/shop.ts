@@ -6,6 +6,7 @@ import { toHex } from "../core/crypto";
 import { fail } from "../core/http/errors";
 import { paymentProvider } from "../core/pay/provider";
 import type { AppEnv, Ctx } from "./context";
+import { getPreset } from "../presets";
 import { bannerDto, cardDto, categoryDto, productDto } from "./dto";
 
 const HITS = 8;
@@ -27,13 +28,13 @@ async function withEtag(c: Ctx, data: unknown): Promise<Response> {
 
 export const shopRoutes = new Hono<AppEnv>()
   .get("/shop", async (c) => {
-    const { source, tenant } = c.var.ctx;
+    const { source, tenant, now, tz } = c.var.ctx;
     const [catalog, banners] = await Promise.all([source.catalog(tenant), source.banners(tenant)]);
     const { descriptionUk, descriptionEn, contacts, managerHours, pickup, freeDeliveryFrom, codEnabled } = parseSettings(tenant.settings);
     const withBadge = (badge: "hit" | "new") => catalog.products.filter((p) => p.visible && inMask(BADGES, p.badges, badge)).sort((a, b) => b.popularity - a.popularity);
     return withEtag(c, {
       name: tenant.name,
-      categories: catalog.categories.map(categoryDto),
+      categories: catalog.categories.map(categoryDto(getPreset(tenant.preset, now, tz).covers)),
       banners: banners.map(bannerDto),
       hits: withBadge("hit").slice(0, HITS).map(cardDto),
       fresh: withBadge("new").slice(0, FRESH).map(cardDto),
@@ -42,9 +43,9 @@ export const shopRoutes = new Hono<AppEnv>()
     } satisfies ShopDto);
   })
   .get("/catalog", async (c) => {
-    const { source, tenant } = c.var.ctx;
+    const { source, tenant, now, tz } = c.var.ctx;
     const { categories, products } = await source.catalog(tenant);
-    return withEtag(c, { categories: categories.map(categoryDto), products: products.filter((p) => p.visible).map(cardDto) } satisfies CatalogDto);
+    return withEtag(c, { categories: categories.map(categoryDto(getPreset(tenant.preset, now, tz).covers)), products: products.filter((p) => p.visible).map(cardDto) } satisfies CatalogDto);
   })
   .get("/products/:id", async (c) => {
     const { source, tenant } = c.var.ctx;

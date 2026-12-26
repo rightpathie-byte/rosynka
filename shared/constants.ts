@@ -30,6 +30,7 @@ export const ERROR_CODES = [
   "AI_UNAVAILABLE",
   "NP_UNAVAILABLE",
   "BROADCAST_TOO_SOON",
+  "SHEETS_NO_ACCESS",
   "RATE_LIMITED",
   "DEMO_LIMIT",
   "DEMO_FULL",
@@ -129,7 +130,36 @@ export const MAX_QTY = 99;
 export const MEDIA_WIDTHS = [1600, 800, 400, 160] as const;
 export type MediaWidth = (typeof MEDIA_WIDTHS)[number];
 
-/** Static photo: stored without width and extension ("/media/rosynka/p_barrier-hero") → its file. */
+/** A question to Mia; a longer one is cut (07-ai §4.1). */
+export const MAX_QUESTION = 1000;
+export const MAX_ANSWER = 900;
+/** Knowledge base: articles and the length of one (F-A6). */
+export const MAX_KB = 60;
+export const MAX_KB_TEXT = 2000;
+
+/** Whom a broadcast goes to: only those who agreed to the shop's news (F-A8). */
+export const AUDIENCES = ["all", "bought", "not_bought", "has_cart"] as const;
+export type Audience = (typeof AUDIENCES)[number];
+export const PERIODS = ["today", "7d", "30d"] as const;
+export type Period = (typeof PERIODS)[number];
+export const MAX_BANNERS = 10;
+/** With a photo Telegram allows 1024. */
+export const MAX_BROADCAST_TEXT = 1000;
+
+/** Photos of one product (A-02). */
+export const MAX_PHOTOS = 6;
+/** The biggest file the phone may choose; what is sent is much smaller (webapp/src/lib/image.ts). */
+export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+/** Icons a category may have (lucide names; webapp/src/components/Photo.tsx draws them). */
+export const CATEGORY_ICONS = ["droplets", "spray-can", "pipette", "cylinder", "sun", "gift", "droplet", "leaf", "flower", "sparkles", "heart", "hand", "scissors", "bath", "moon", "package"] as const;
+/** Photo backdrops: "c1" … "c6" (05-design §2.1). */
+export const CATEGORY_TINTS = 6;
+
+/** The words after a number: «150 мл» / "150 ml". */
+export const UNIT_LABEL: Record<Unit, { uk: string; en: string }> = { ml: { uk: "мл", en: "ml" }, g: { uk: "г", en: "g" }, pcs: { uk: "шт.", en: "pcs" } };
+
+/** A stored photo → its file: a static one ("/media/rosynka/p_barrier-hero") or one uploaded in the admin part ("tg:<media id>"). */
 export function staticImage(src: string, width: MediaWidth): string {
+  if (src.startsWith("tg:")) return `/media/tg/${src.slice(3)}-${width}`;
   return `${src}-${width}.webp`;
 }

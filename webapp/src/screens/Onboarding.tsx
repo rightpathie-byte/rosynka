@@ -1,16 +1,16 @@
-// S-ONB-1…3 (F-B1). Pictures come with the photos (stage 12): until then an icon on the pad.
-import { LayoutGrid, Sparkles, Truck } from "lucide-react";
+// S-ONB-1…3 (F-B1). An icon on the pad until the photo is loaded.
 import { useState } from "react";
 import { usePatchMe } from "../api/queries";
+import { Photo } from "../components/Photo";
 import { BottomBar } from "../components/BottomBar";
 import { haptic, showBackButton } from "../lib/telegram";
 import { useT } from "../texts";
 import { useEffect } from "react";
 
 const STEPS = [
-  { title: "onb.1.title", text: "onb.1.text", icon: LayoutGrid, pad: "bg-pad-c2" },
-  { title: "onb.2.title", text: "onb.2.text", icon: Sparkles, pad: "bg-accent-soft" },
-  { title: "onb.3.title", text: "onb.3.text", icon: Truck, pad: "bg-pad-c4" },
+  { title: "onb.1.title", text: "onb.1.text", photo: { icon: "droplets", tint: "c2" } },
+  { title: "onb.2.title", text: "onb.2.text", photo: { icon: "sparkles", tint: "c1" } },
+  { title: "onb.3.title", text: "onb.3.text", photo: { icon: "package", tint: "c4" } },
 ] as const;
 
 export function Onboarding({ onDone }: { onDone: () => void }) {
@@ -32,9 +32,7 @@ export function Onboarding({ onDone }: { onDone: () => void }) {
         </button>
       </div>
       <div key={n} className="enter-forward flex flex-1 flex-col">
-        <div className={`flex max-h-[46vh] min-h-48 flex-1 items-center justify-center rounded-lg ${step.pad}`}>
-          <step.icon size={88} strokeWidth={1} className="text-accent" aria-hidden="true" />
-        </div>
+        <Photo key={n} src={`/media/rosynka/onb_${n + 1}`} width={800} category={step.photo} eager iconSize={88} className="max-h-[52vh] min-h-48 flex-1 rounded-lg" />
         <h1 className="t-display mt-6">{t(step.title)}</h1>
         <p className="t-body mt-3 text-text-2">{t(step.text)}</p>
       </div>

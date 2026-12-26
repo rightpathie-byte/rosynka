@@ -20,8 +20,9 @@ export function AdminHome() {
     <Screen tab title={t(h >= 5 && h < 12 ? "adm.hello.morning" : h >= 12 && h < 18 ? "adm.hello.day" : "adm.hello.evening", { first_name: me?.firstName ?? "" })}>
       <DemoBar />
       <Load query={home} skeleton={<RowsSkeleton n={2} className="h-36" />}>
-        {({ waiting, today }) => (
+        {({ waiting, today, sheetsLate }) => (
           <div className="flex flex-col gap-6">
+            {sheetsLate && <p className="t-small rounded-lg bg-surface-2 p-3">{t("adm.sheet.late")}</p>}
             <section>
               <h2 className="t-h3 mb-3">{t("adm.waiting")}</h2>
               <div className="grid grid-cols-3 gap-2">

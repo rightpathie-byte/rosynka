@@ -67,7 +67,7 @@ function Details({ product: p }: { product: ProductDto }) {
   const about = [category && local(category, "name", t.lang), skin.length < SKIN_TYPES.length && skin.length > 0 && skin.join(", ")].filter(Boolean).join(" · ");
   const similar = (catalog?.products ?? []).filter((x) => x.id !== p.id && x.categoryId === p.categoryId && x.variants.some((y) => available(y) > 0)).sort((a, b) => b.popularity - a.popularity);
   const cautions = local(p, "cautions", t.lang);
-  const ask = () => askMia(name);
+  const ask = () => askMia({ context: { type: "product", id: p.id }, hello: t("mia.hello.product", { product: name }) });
 
   return (
     <>

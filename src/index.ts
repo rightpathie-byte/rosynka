@@ -3,12 +3,17 @@
 import { BotError, webhookCallback } from "grammy";
 import { Hono } from "hono";
 import { api } from "./api";
+import { afterwards } from "./api/context";
+import { mediaFile } from "./api/media";
 import { payWebhook } from "./api/payWebhook";
 import { createBot } from "./bot";
 import { clock } from "./core/clock";
 import { safeEqual } from "./core/crypto";
 import { ApiError, errorResponse } from "./core/http/errors";
-import { logError } from "./core/log";
+import { logError, returnErrors, takeErrors } from "./core/log";
+import { localDate } from "./core/time";
+import { getDb } from "./db/client";
+import { addErrors } from "./db/repos/daily";
 import { payReturnPage } from "./core/pay/returnPage";
 import type { Env } from "./env";
 import { runScheduled } from "./scheduler";
@@ -20,7 +25,7 @@ app.post("/bot/webhook", async (c) => {
   const secret = c.req.header("X-Telegram-Bot-Api-Secret-Token") ?? "";
   if (!c.env.WEBHOOK_SECRET || !safeEqual(secret, c.env.WEBHOOK_SECRET)) return c.text("unauthorized", 401);
   try {
-    return await webhookCallback(createBot(c.env), "std/http")(c.req.raw);
+    return await webhookCallback(createBot(c.env, (work) => afterwards(c, work)), "std/http")(c.req.raw);
   } catch (e) {
     // Logged, then 200: with an error status Telegram would resend the same update again and again and hold
     // back every update after it.
@@ -38,6 +43,8 @@ app.post("/bot/webhook", async (c) => {
 app.get("/pay/return", payReturnPage);
 app.post("/pay/:provider/webhook", payWebhook);
 
+app.get("/media/tg/:file", mediaFile);
+
 // Mini App API (06-architecture §7).
 app.route("/api", api);
 
@@ -50,8 +57,21 @@ app.onError((err, c) => {
   return errorResponse("INTERNAL");
 });
 
+/** Logged errors are added up for the developer's daily report. */
+async function countErrors(env: Env): Promise<void> {
+  const n = takeErrors();
+  if (n > 0) await addErrors(getDb(env.DB), localDate(clock.now(), env.DEFAULT_TIMEZONE), n).catch(() => returnErrors(n));
+}
+
 export default {
-  fetch: (req, env, ctx) => app.fetch(req, env, ctx),
+  fetch: async (req, env, ctx) => {
+    const res = await app.fetch(req, env, ctx);
+    ctx.waitUntil(countErrors(env));
+    return res;
+  },
   // One cron `* * * * *` (docs/06-architecture.md §8.3).
-  scheduled: (_event, env) => runScheduled(env, clock.now()),
+  scheduled: async (_event, env) => {
+    await runScheduled(env, clock.now());
+    await countErrors(env);
+  },
 } satisfies ExportedHandler<Env>;

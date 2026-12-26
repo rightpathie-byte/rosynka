@@ -9,7 +9,12 @@ import { uk, type TextKey } from "./uk";
 
 export type { TextKey };
 
-const dict: Record<Lang, Record<TextKey, string>> = { uk, en };
+const dict: Record<Lang, Record<string, string>> = { uk, en };
+/** The admin part brings its own texts with it (screens/admin/texts.ts). */
+export const addTexts = (more: Record<Lang, Record<string, string>>): void => {
+  dict.uk = { ...dict.uk, ...more.uk };
+  dict.en = { ...dict.en, ...more.en };
+};
 
 /** uk → Ukrainian, anything else → English. Outside Telegram — the browser language. */
 const code = tg?.initDataUnsafe.user?.language_code ?? navigator.language;
@@ -36,7 +41,7 @@ export type Vars = Record<string, string | number>;
 
 /** Text by key with {vars} in the given language. */
 export function text(lang: Lang, key: TextKey, vars: Vars = {}): string {
-  return dict[lang][key].replace(/\{(\w+)\}/g, (m, name: string) => (vars[name] === undefined ? m : String(vars[name])));
+  return (dict[lang][key] ?? "").replace(/\{(\w+)\}/g, (m, name: string) => (vars[name] === undefined ? m : String(vars[name])));
 }
 
 type PluralBase<K> = K extends `${infer B}.one` ? B : never;

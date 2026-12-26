@@ -4,7 +4,9 @@ import { ApiError, errorResponse } from "../core/http/errors";
 import { rateLimit } from "../core/http/rateLimit";
 import { logError } from "../core/log";
 import { adminRoutes } from "./admin";
+import { aiRoutes } from "./ai";
 import { cartRoutes } from "./cart";
+import { clickRoutes } from "./clicks";
 import { checkoutRoutes } from "./checkout";
 import type { AppEnv } from "./context";
 import { deliveryRoutes } from "./delivery";
@@ -28,6 +30,6 @@ const limits = { read: rateLimit<AppEnv>("read", userId), write: rateLimit<AppEn
 api.use("*", authenticate);
 api.use("*", (c, next) => (c.req.path.startsWith("/api/admin/") ? limits.admin : c.req.method === "GET" ? limits.read : limits.write)(c, next));
 api.use("*", demoBudget);
-for (const routes of [profileRoutes, shopRoutes, favoriteRoutes, cartRoutes, checkoutRoutes, orderRoutes, deliveryRoutes]) api.route("/", routes);
+for (const routes of [profileRoutes, shopRoutes, favoriteRoutes, cartRoutes, checkoutRoutes, orderRoutes, deliveryRoutes, clickRoutes, aiRoutes]) api.route("/", routes);
 api.route("/admin", adminRoutes);
 api.all("*", () => errorResponse("NOT_FOUND"));

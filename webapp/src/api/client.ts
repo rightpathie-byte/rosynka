@@ -24,11 +24,11 @@ export const offline = createStore(false);
 /** A request with no answer this long counts as «no connection». */
 const TIMEOUT_MS = 15_000;
 
-export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+export async function request<T>(method: string, path: string, body?: unknown, timeoutMs = TIMEOUT_MS): Promise<T> {
   const headers: Record<string, string> = { Authorization: `tma ${tg?.initData ?? ""}` };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => abort.abort(), timeoutMs);
   let status: number;
   let text: string;
   try {
@@ -43,6 +43,75 @@ export async function request<T>(method: string, path: string, body?: unknown): 
   } finally {
     clearTimeout(timer);
   }
+  return answer<T>(status, text);
+}
+
+type StreamEvent<E> = { [K in keyof E & string]: { event: K; data: E[K] } }[keyof E & string];
+
+/** Server-sent events of a POST: EventSource can only GET. A refusal before the stream is an ordinary error. */
+export async function openStream<E>(path: string, body: unknown, onEvent: (e: StreamEvent<E>) => void): Promise<void> {
+  let res: Response;
+  try {
+    if (!navigator.onLine) throw new Error("offline");
+    res = await fetch(`/api${path}`, { method: "POST", headers: { Authorization: `tma ${tg?.initData ?? ""}`, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  } catch {
+    offline.set(true);
+    throw new ApiFailure("NETWORK");
+  }
+  if (!res.ok || !res.body) {
+    answer(res.status, await res.text().catch(() => ""));
+    throw new ApiFailure("INTERNAL");
+  }
+  offline.set(false);
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let rest = "";
+  for (;;) {
+    let piece: ReadableStreamReadResult<Uint8Array>;
+    try {
+      piece = await reader.read();
+    } catch {
+      throw new ApiFailure("NETWORK");
+    }
+    if (piece.done) return;
+    const blocks = (rest + decoder.decode(piece.value, { stream: true })).split("\n\n");
+    rest = blocks.pop()!;
+    for (const b of blocks) {
+      const event = /^event: (.*)$/m.exec(b)?.[1];
+      const data = /^data: (.*)$/m.exec(b)?.[1];
+      if (event && data) onEvent({ event, data: JSON.parse(data) } as StreamEvent<E>);
+    }
+  }
+}
+
+/** Uploading takes longer, and its progress is known only to XMLHttpRequest. */
+const UPLOAD_TIMEOUT_MS = 90_000;
+
+export function upload<T>(path: string, form: FormData, onProgress: (percent: number) => void): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const failed = () => {
+      offline.set(true);
+      reject(new ApiFailure("NETWORK"));
+    };
+    if (!navigator.onLine) return failed();
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `/api${path}`);
+    xhr.timeout = UPLOAD_TIMEOUT_MS;
+    xhr.setRequestHeader("Authorization", `tma ${tg?.initData ?? ""}`);
+    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(Math.round((e.loaded / e.total) * 100));
+    xhr.onerror = xhr.ontimeout = failed;
+    xhr.onload = () => {
+      try {
+        resolve(answer<T>(xhr.status, xhr.responseText));
+      } catch (e) {
+        reject(e as Error);
+      }
+    };
+    xhr.send(form);
+  });
+}
+
+function answer<T>(status: number, text: string): T {
   offline.set(false);
   let parsed: unknown = null;
   try {

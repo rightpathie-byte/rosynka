@@ -21,6 +21,8 @@ export interface FakeTelegram {
   failWith: string | null;
   /** A specific error for the next `times` calls (default: until cleared), e.g. 403 or 429 with retry_after. */
   fail: FakeFailure | null;
+  /** Files sent with sendDocument, by file_id. */
+  files: Map<string, Buffer>;
   close(): Promise<void>;
 }
 
@@ -36,13 +38,26 @@ const BOT_INFO = {
 
 export async function startFakeTelegram(): Promise<FakeTelegram> {
   const calls: ApiCall[] = [];
+  const files = new Map<string, Buffer>();
   const state = { failWith: null as string | null, fail: null as FakeFailure | null };
   const server: Server = createServer((req, res) => {
-    let raw = "";
-    req.on("data", (c: Buffer) => (raw += c.toString()));
+    const parts: Buffer[] = [];
+    req.on("data", (c: Buffer) => parts.push(c));
     req.on("end", () => {
-      const method = (req.url ?? "").split("/").pop() ?? "";
-      const body = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
+      const data = Buffer.concat(parts);
+      const url = req.url ?? "";
+      if (url.startsWith("/file/")) {
+        const file = files.get(url.split("/").pop()!);
+        res.statusCode = file ? 200 : 404;
+        res.end(file ?? "");
+        return;
+      }
+      const method = url.split("/").pop() ?? "";
+      const form = /^multipart/.test(req.headers["content-type"] ?? "");
+      const raw = data.toString(form ? "latin1" : "utf8");
+      const body: Record<string, unknown> = form
+        ? Object.fromEntries([...raw.matchAll(/name="(\w+)"(?:; filename="([^"]*)")?[^]*?\r\n\r\n([^]*?)\r\n--/g)].map((m) => [m[1], m[2] ?? m[3]]))
+        : !raw ? {} : raw.startsWith("{") ? (JSON.parse(raw) as Record<string, unknown>) : Object.fromEntries(new URLSearchParams(raw));
       calls.push({ method, body });
       res.setHeader("Content-Type", "application/json");
       const f = state.fail;
@@ -56,6 +71,17 @@ export async function startFakeTelegram(): Promise<FakeTelegram> {
         res.end(JSON.stringify({ ok: false, error_code: 400, description: state.failWith }));
         return;
       }
+      if (method === "sendDocument") {
+        const id = `file_${files.size + 1}`;
+        files.set(id, Buffer.from(/filename="[^"]*"[^]*?\r\n\r\n([^]*?)\r\n--/.exec(raw)![1]!, "latin1"));
+        res.end(JSON.stringify({ ok: true, result: { message_id: calls.length, date: 0, chat: { id: 1, type: "channel" }, document: { file_id: id } } }));
+        return;
+      }
+      if (method === "getFile") {
+        const id = String(body.file_id);
+        res.end(JSON.stringify(files.has(id) ? { ok: true, result: { file_id: id, file_path: `documents/${id}` } } : { ok: false, error_code: 400, description: "Bad Request" }));
+        return;
+      }
       const result = method === "getMe" ? BOT_INFO : { message_id: calls.length, date: 0, chat: { id: 1, type: "private" } };
       res.end(JSON.stringify({ ok: true, result }));
     });
@@ -65,6 +91,7 @@ export async function startFakeTelegram(): Promise<FakeTelegram> {
   return {
     apiRoot: `http://127.0.0.1:${port}`,
     calls,
+    files,
     get failWith() {
       return state.failWith;
     },

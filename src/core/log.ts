@@ -1,7 +1,7 @@
 // Error log for Workers Logs (observability in wrangler.jsonc). One structured object per error, so the
 // dashboard can filter by source / kind / userId. Never logs tokens, initData or the user's own texts.
 
-export type ErrorSource = "bot" | "api" | "pay" | "ai" | "cron" | "worker";
+export type ErrorSource = "bot" | "api" | "pay" | "ai" | "cron" | "worker" | "media";
 
 export interface ErrorContext {
   /** Telegram id of the user the error happened for (not personal text). */

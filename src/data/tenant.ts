@@ -9,8 +9,8 @@ import { newId } from "../core/ids";
 import { DAY_MINUTES, MINUTE_MS } from "../core/time";
 import { rawBatch } from "../db/batch";
 import type { Db } from "../db/client";
-import { insertSandbox } from "../db/repos/demo";
-import { findDemoTenant, findProductionTenant, memberRole, TOUCH_INTERVAL_MS, touchTenant } from "../db/repos/tenants";
+import { insertSandbox, resetSandbox } from "../db/repos/demo";
+import { findDemoTenant, findProductionTenant, getTenant, memberRole, TOUCH_INTERVAL_MS, touchTenant } from "../db/repos/tenants";
 import { getUser, insertUser, refreshUser, type TgProfile } from "../db/repos/users";
 import type { Tenant, User } from "../db/schema";
 import type { Env } from "../env";
@@ -25,7 +25,7 @@ export interface Visit {
   role: Role | null;
 }
 
-type EntryEnv = Pick<Env, "MODE" | "DEFAULT_TIMEZONE" | "INITIAL_OWNER_IDS">;
+type EntryEnv = Pick<Env, "MODE" | "DEFAULT_TIMEZONE" | "INITIAL_OWNER_IDS" | "DEMO_SHEET_ID">;
 
 async function createSandbox(db: Db, env: EntryEnv, profile: TgProfile, now: number, limit: number): Promise<Tenant> {
   const tz = env.DEFAULT_TIMEZONE;
@@ -44,7 +44,7 @@ async function createSandbox(db: Db, env: EntryEnv, profile: TgProfile, now: num
       demoDay: demoDayOf(now, tz),
       demoView: "buyer",
       demoChanges: 0,
-      sheetsId: null,
+      sheetsId: env.DEMO_SHEET_ID || null,
       lastActiveAt: now,
       createdAt: now,
     },
@@ -54,13 +54,21 @@ async function createSandbox(db: Db, env: EntryEnv, profile: TgProfile, now: num
   return (await findDemoTenant(db, profile.tgId)) ?? fail("DEMO_FULL");
 }
 
+/** The sandbox as on the first day: the visitor's name, phone and language stay (F-D3). `daily` — the lazy reset. */
+export async function resetDemo(db: Db, env: Pick<Env, "DEFAULT_TIMEZONE" | "DEMO_SHEET_ID">, tenant: Tenant, now: number, daily: boolean): Promise<Tenant> {
+  const preset = getPreset(tenant.preset, now, env.DEFAULT_TIMEZONE);
+  await resetSandbox(db, tenant.id, { day: demoDayOf(now, env.DEFAULT_TIMEZONE), name: preset.name, settings: JSON.stringify(preset.settings), sheetsId: env.DEMO_SHEET_ID || null, promoIds: preset.promos.map((p) => p.id) }, daily);
+  return (await getTenant(db, tenant.id)) ?? fail("NOT_FOUND");
+}
+
 /** The person, their shop and their role. The first demo visit writes 7 rows (DM-01), an ordinary one none. */
 export async function enterShop(db: Db, env: EntryEnv, profile: TgProfile, now: number, sandboxLimit = MAX_SANDBOXES_PER_DAY): Promise<Visit> {
   const demo = env.MODE === "demo";
   const [known, found] = await Promise.all([getUser(db, profile.tgId), demo ? findDemoTenant(db, profile.tgId) : findProductionTenant(db)]);
   if (!found && !demo) throw new Error("No shop in the database: run init-shop");
 
-  const tenant = found ?? (await createSandbox(db, env, profile, now, sandboxLimit));
+  let tenant = found ?? (await createSandbox(db, env, profile, now, sandboxLimit));
+  if (demo && (tenant.demoDay ?? "") < demoDayOf(now, env.DEFAULT_TIMEZONE)) tenant = await resetDemo(db, env, tenant, now, true);
   if (!known && found) await rawBatch(db, insertUser(profile, now));
   const user = known ? await refreshUser(db, known, profile, now) : await getUser(db, profile.tgId);
   if (!user) throw new Error("enterShop: user missing after insert");

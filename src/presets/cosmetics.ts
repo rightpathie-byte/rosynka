@@ -1,6 +1,8 @@
 // Rosynka: skincare demo shop (docs/03-brand.md §4). Ids are the same in every sandbox: p_<product>, v_<product>_<size>.
-// <product> is the name of its photos (03-brand §5.2). Long descriptions and Mia's articles arrive in stage 12.
-import { BADGES, CONCERNS, SKIN_TYPES, toMask, type Badge, type Concern, type SkinType, type Unit } from "../../shared/constants";
+// <product> is the name of its photos (03-brand §5.2). Long descriptions — cosmeticsTexts.ts.
+import { kb } from "./cosmeticsKb";
+import { LONG } from "./cosmeticsTexts";
+import { BADGES, CONCERNS, SKIN_TYPES, toMask, UNIT_LABEL, type Badge, type Concern, type SkinType, type Unit } from "../../shared/constants";
 import { DEFAULT_SETTINGS, type Ingredient } from "../../shared/types";
 import { uah } from "../core/money";
 import { addDays, localDate, localToUtc } from "../core/time";
@@ -25,6 +27,8 @@ const categories: Category[] = (
     ["c_sets", "Набори", "Sets", "gift"],
   ] as const
 ).map(([id, nameUk, nameEn, icon], i) => ({ id, nameUk, nameEn, icon, tint: `c${i + 1}`, sort: i + 1 }));
+
+const covers = Object.fromEntries(categories.map((c, i) => [c.id, `${MEDIA}/cat_C${i + 1}`]));
 
 // ── Products (§4.3) ──────────────────────────────────────────────────────────
 
@@ -272,44 +276,23 @@ const DRAFTS: readonly Draft[] = [
     shortUk: "Догляд для жирної та комбінованої шкіри: Clear, Niacinamide, Aqua і Matte Sun.", shortEn: "Care for oily and combination skin: Clear, Niacinamide, Aqua and Matte Sun.",
     skin: ["oily", "combination"], concerns: ["breakouts", "pores"],
     components: [["Clear 150 мл", "Clear 150 ml", "очищення", "cleansing"], ["Niacinamide 30 мл", "Niacinamide 30 ml", "сироватка", "serum"], ["Aqua 50 мл", "Aqua 50 ml", "крем", "cream"], ["Matte Sun 50 мл", "Matte Sun 50 ml", "SPF 50", "SPF 50"]],
-    sizes: [set(1590, 7, 1920)], popularity: 61, keywords: "ніацинамід цинк",
+    sizes: [set(1590, 7, 1920)], hand: true, popularity: 61, keywords: "ніацинамід цинк",
   },
   {
     key: "glowset", category: "c_sets", uk: "Набір «Сяйво»", en: "Glow Set",
     shortUk: "Догляд для рівного тону й сяйва: Glow, Vitamin C, Aqua і Daily.", shortEn: "Care for an even, radiant tone: Glow, Vitamin C, Aqua and Daily.",
     skin: ["normal", "combination"], concerns: ["dullness", "pigmentation"],
     components: [["Glow 150 мл", "Glow 150 ml", "тонер", "toner"], ["Vitamin C 30 мл", "Vitamin C 30 ml", "сироватка", "serum"], ["Aqua 50 мл", "Aqua 50 ml", "крем", "cream"], ["Daily 50 мл", "Daily 50 ml", "SPF 50", "SPF 50"]],
-    sizes: [set(1890, 5, 2230)], popularity: 49, keywords: "вітамін ц вітамін с",
+    sizes: [set(1890, 5, 2230)], hand: true, popularity: 49, keywords: "вітамін ц вітамін с",
   },
   {
     key: "travel", category: "c_sets", uk: "Travel Kit — мініатюри", en: "Travel Kit",
     shortUk: "П'ять мініатюр по 15 мл у дорогу або для знайомства з брендом.", shortEn: "Five 15 ml minis for travel or for getting to know the brand.",
     skin: ALL,
     components: [["Calm 15 мл", "Calm 15 ml", "очищення", "cleansing"], ["Drink 15 мл", "Drink 15 ml", "тонер", "toner"], ["Hyaluronic + B5 15 мл", "Hyaluronic + B5 15 ml", "сироватка", "serum"], ["Barrier 15 мл", "Barrier 15 ml", "крем", "cream"], ["Daily 15 мл", "Daily 15 ml", "SPF 50", "SPF 50"]],
-    sizes: [{ amount: 5, unit: "pcs", price: 690, stock: 15, label: { uk: "5 × 15 мл", en: "5 × 15 ml" } }], badge: "new", popularity: 51,
+    sizes: [{ amount: 5, unit: "pcs", price: 690, stock: 15, label: { uk: "5 × 15 мл", en: "5 × 15 ml" } }], badge: "new", hand: true, popularity: 51,
   },
 ];
-
-/** How to use, by category, until stage 12 writes it for each product. */
-const USAGE: Record<string, { uk: string; en: string }> = {
-  c_cleansing: { uk: "Вранці й увечері нанесіть на вологу шкіру, помасажуйте й змийте водою.", en: "Morning and evening, massage onto damp skin and rinse off with water." },
-  c_toners: { uk: "Вранці й увечері нанесіть на очищену шкіру перед сироваткою.", en: "Morning and evening, apply to cleansed skin before serum." },
-  c_serums: { uk: "Нанесіть 3–4 краплі на очищену шкіру перед кремом.", en: "Apply 3–4 drops to cleansed skin before cream." },
-  c_creams: { uk: "Нанесіть на очищену шкіру останнім кроком догляду, вранці — перед SPF.", en: "Apply to cleansed skin as the last step of your routine, in the morning before SPF." },
-  c_sun: { uk: "Вранці нанесіть останнім кроком догляду й оновлюйте кожні 2–3 години на сонці.", en: "Apply in the morning as the last step and top up every 2–3 hours in the sun." },
-  c_sets: { uk: "Використовуйте засоби в порядку: очищення, тонер, сироватка, крем, SPF вранці.", en: "Use the products in order: cleanser, toner, serum, cream, SPF in the morning." },
-};
-/** Products whose use differs from their category's. */
-const USAGE_OF: Record<string, { uk: string; en: string }> = {
-  melt: { uk: "Увечері масажуйте суху шкіру, додайте трохи води й змийте.", en: "In the evening, massage onto dry skin, add a little water and rinse off." },
-  vitaminc: { uk: "Вранці нанесіть 3–4 краплі на очищену шкіру, потім крем і SPF.", en: "In the morning, apply 3–4 drops to cleansed skin, then cream and SPF." },
-  retinal: { uk: "Увечері нанесіть 3–4 краплі на суху очищену шкіру. Почніть з 2 разів на тиждень.", en: "In the evening, apply 3–4 drops to dry cleansed skin. Start with twice a week." },
-  bakuchiol: { uk: "Увечері нанесіть на очищену шкіру останнім кроком догляду.", en: "In the evening, apply to cleansed skin as the last step of your routine." },
-  eye: { uk: "Вранці й увечері легко вбийте пальцями навколо очей.", en: "Morning and evening, gently pat around the eyes." },
-  lip: { uk: "Наносьте на губи протягом дня, коли відчуваєте сухість.", en: "Apply to lips during the day whenever they feel dry." },
-};
-
-const UNIT_LABEL = { ml: { uk: "мл", en: "ml" }, g: { uk: "г", en: "g" }, pcs: { uk: "шт.", en: "pcs" } } as const;
 
 function imagesOf(d: Draft, productId: string): ProductImage[] {
   const files = [`${productId}-hero`, ...(d.texture ? [`tx_${d.texture}`] : []), ...(d.hand ? [`${productId}-hand`] : [])];
@@ -319,7 +302,7 @@ function imagesOf(d: Draft, productId: string): ProductImage[] {
 function product(d: Draft, i: number): Product {
   const id = `p_${d.key}`;
   const ingredients: Ingredient[] = d.components.map(([name, name_en, role_uk, role_en]) => ({ name, name_en, role_uk, role_en }));
-  const usage = USAGE_OF[d.key] ?? USAGE[d.category]!;
+  const text = LONG[d.key]!;
   // «Новинки» first when sorted by date; otherwise the order of the list.
   const createdAt = CREATED_AT + (d.badge === "new" ? 30 * DAY_MS : 0) - i * DAY_MS;
   return {
@@ -329,10 +312,10 @@ function product(d: Draft, i: number): Product {
     nameEn: d.en,
     shortUk: d.shortUk,
     shortEn: d.shortEn,
-    descUk: d.shortUk,
-    descEn: d.shortEn,
-    usageUk: usage.uk,
-    usageEn: usage.en,
+    descUk: text.uk,
+    descEn: text.en,
+    usageUk: text.useUk,
+    usageEn: text.useEn,
     ingredients,
     cautionsUk: d.cautions?.uk ?? "",
     cautionsEn: d.cautions?.en ?? "",
@@ -399,6 +382,7 @@ export function cosmetics(now: number, tz: string): Preset {
   return {
     id: "cosmetics",
     name: "Rosynka",
+    covers,
     settings: {
       ...DEFAULT_SETTINGS,
       descriptionUk: "Догляд за шкірою в Telegram.",
@@ -410,6 +394,6 @@ export function cosmetics(now: number, tz: string): Preset {
     products,
     promos: promos(now, tz),
     banners,
-    kb: [],
+    kb: kb(now),
   };
 }

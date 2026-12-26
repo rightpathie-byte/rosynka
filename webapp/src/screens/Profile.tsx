@@ -6,9 +6,10 @@ import { useMe, usePatchMe, useShop } from "../api/queries";
 import { Button } from "../components/Button";
 import { Screen } from "../components/Screen";
 import { Load, RowsSkeleton } from "../components/States";
+import { Segment, SwitchRow } from "../components/Switch";
 import { local } from "../lib/format";
 import { go } from "../lib/nav";
-import { haptic, openLink, openTelegramLink } from "../lib/telegram";
+import { openLink, openTelegramLink } from "../lib/telegram";
 import { useT } from "../texts";
 
 const ROW = "t-body flex min-h-[52px] w-full items-center justify-between gap-3 border-b border-border px-4 text-left last:border-0";
@@ -26,42 +27,16 @@ export function Profile() {
               <Link to="/orders">{t("profile.orders")}</Link>
               <Link to="/favorites">{t("profile.favorites")}</Link>
               {m.staff && <Link to="/admin">{t(m.mode === "demo" ? "profile.admin.demo" : "profile.admin")}</Link>}
-              <div className={ROW} role="radiogroup" aria-label={t("profile.lang")}>
+              <div className={ROW}>
                 {t("profile.lang")}
-                <span className="flex rounded-md bg-surface-2 p-1">
-                  {LANGS.map((l) => (
-                    <button
-                      key={l}
-                      type="button"
-                      role="radio"
-                      aria-checked={m.lang === l}
-                      className={`t-small h-9 rounded-sm px-3 ${m.lang === l ? "bg-accent text-on-accent" : ""}`}
-                      onClick={() => {
-                        if (m.lang === l) return;
-                        haptic.select();
-                        patch.mutate({ lang: l });
-                      }}
-                    >
-                      {t(`lang.${l}`)}
-                    </button>
-                  ))}
-                </span>
+                <Segment label={t("profile.lang")} value={m.lang} options={LANGS.map((l) => ({ value: l, text: t(`lang.${l}`) }))} onChange={(lang) => patch.mutate({ lang })} />
               </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={m.newsOptIn}
-                className={ROW}
-                onClick={() => {
-                  haptic.select();
-                  patch.mutate({ newsOptIn: !m.newsOptIn });
-                }}
-              >
+              <SwitchRow className="border-b border-border px-4 min-h-[52px]!" on={m.newsOptIn} onChange={(newsOptIn) => patch.mutate({ newsOptIn })}>
                 {t("profile.news")}
-                <span className={`flex h-7 w-12 items-center rounded-full p-0.5 transition-colors ${m.newsOptIn ? "bg-accent" : "bg-border"}`}>
-                  <span className={`size-6 rounded-full bg-surface transition-transform ${m.newsOptIn ? "translate-x-5" : ""}`} />
-                </span>
-              </button>
+              </SwitchRow>
+              <SwitchRow className="border-b border-border px-4 min-h-[52px]!" on={m.cartRemindOptIn} onChange={(cartRemindOptIn) => patch.mutate({ cartRemindOptIn })}>
+                {t("profile.remind")}
+              </SwitchRow>
               <Link to="/about">{t("profile.about")}</Link>
             </div>
             {m.mode === "demo" && (

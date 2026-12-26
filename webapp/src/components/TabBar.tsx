@@ -1,5 +1,5 @@
 // Bottom navigation (05-design §4): five main tabs and the number of pieces in the cart; another five in the admin part.
-import { Boxes, ClipboardList, Ellipsis, House, LayoutGrid, ShoppingBag, Sparkles, User, type LucideIcon } from "lucide-react";
+import { Boxes, ClipboardList, Ellipsis, House, LayoutGrid, Package, ShoppingBag, Sparkles, User, type LucideIcon } from "lucide-react";
 import { useLocation } from "wouter";
 import { useAdminHome } from "../api/admin";
 import { useCart } from "../api/cart";
@@ -31,11 +31,14 @@ const ADMIN_TABS: readonly Tab[] = [
   { path: "/admin/more", icon: Ellipsis, key: "adm.tab.more" },
 ];
 
+/** The owner has the products there, and the stock next to them (components/ProductsSwitch.tsx). */
+const OWNER_TABS: readonly Tab[] = ADMIN_TABS.map((t) => (t.path === "/admin/stock" ? { path: "/admin/products", icon: Package, key: "adm.tab.products" } : t));
+
 /** The tab a route belongs to; null = a screen without the navigation. */
 export function tabOf(path: string): string | null {
   const p = path.split("?")[0]!;
   if (p.startsWith("/catalog")) return "/catalog";
-  return [...TABS, ...ADMIN_TABS].find((t) => t.path === p)?.path ?? null;
+  return [...TABS, ...ADMIN_TABS, ...OWNER_TABS].find((t) => t.path === p)?.path ?? null;
 }
 
 export function TabBar() {
@@ -45,7 +48,7 @@ export function TabBar() {
   const hidden = typing.use();
   if (current === null || hidden) return null;
   if (!current.startsWith("/admin")) return <ShopTabs current={current} />;
-  return me?.role ? <AdminTabs current={current} /> : null;
+  return me?.role ? <AdminTabs owner={me.role === "owner"} current={current} /> : null;
 }
 
 function ShopTabs({ current }: { current: string }) {
@@ -54,9 +57,9 @@ function ShopTabs({ current }: { current: string }) {
   return <Bar tabs={TABS} current={current} badges={{ "/cart": cart?.count ?? me?.cartCount ?? 0 }} />;
 }
 
-function AdminTabs({ current }: { current: string }) {
+function AdminTabs({ owner, current }: { owner: boolean; current: string }) {
   const { data: home } = useAdminHome();
-  return <Bar tabs={ADMIN_TABS} current={current} badges={{ "/admin/orders": home?.waiting.orders ?? 0, "/admin/mia": home?.waiting.questions ?? 0 }} />;
+  return <Bar tabs={owner ? OWNER_TABS : ADMIN_TABS} current={owner && current === "/admin/stock" ? "/admin/products" : current} badges={{ "/admin/orders": home?.waiting.orders ?? 0, "/admin/mia": home?.waiting.questions ?? 0 }} />;
 }
 
 function Bar({ tabs, current, badges }: { tabs: readonly Tab[]; current: string; badges: Record<string, number> }) {

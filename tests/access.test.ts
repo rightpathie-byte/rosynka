@@ -22,9 +22,19 @@ import { createTestDb } from "./helpers/d1";
 import { buy, NOW, preset, visit } from "./helpers/shop";
 
 /** They find the shop of a request, or work with a person across shops. */
-const WITHOUT_TENANT = ["findDemoTenant", "findProductionTenant", "getUser", "insertUser", "refreshUser", "setUser", "stockFailure", "cartChanged", "orderMoved", "paymentMoved",
+const WITHOUT_TENANT = ["findDemoTenant", "findProductionTenant", "getUser", "insertUser", "refreshUser", "setUser", "stockFailure", "cursorOf", "cartChanged", "orderMoved", "paymentMoved",
   // The webhook and the cron work for all shops at once.
-  "unpaidOrders", "findPaymentByInvoice", "rememberEvent", "forgetEvent", "staleInvoices", "openRefunds", "dueMessages", "messageData", "claimJob", "putBack"];
+  "unpaidOrders", "findPaymentByInvoice", "rememberEvent", "forgetEvent", "staleInvoices", "openRefunds", "dueMessages", "messageData", "claimJob", "putBack",
+  // The address of a picture has no shop in it (AC-10).
+  "findMedia",
+  // Cron: broadcasts of all shops.
+  "dueBroadcast", "dueTimeouts",
+  // The free allowance of the model and its ready answers are shared by all shops of the Worker.
+  "spentIn", "readAnswer", "keepAnswer",
+  // Cron: the spreadsheets, forgotten carts and the report cover all shops.
+  "leaseSync", "finishSync", "retrySync", "reviveSync", "syncOrders", "forgottenCarts", "addErrors", "claimReport", "releaseReport", "dayTotals",
+  // Cron: sandboxes to remove.
+  "idleSandboxes"];
 const GLOBAL_TABLES = ["ai_cache", "bot_state", "daily_stats", "payment_events", "tenants", "users"];
 
 /** Two sandboxes with the same products, promo codes and kind of orders, but different words in them. */

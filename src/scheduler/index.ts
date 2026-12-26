@@ -8,7 +8,13 @@ import { getDb } from "../db/client";
 import { getOrder, unpaidOrders } from "../db/repos/orders";
 import { claimCheck, openRefunds, staleInvoices } from "../db/repos/payments";
 import type { Env } from "../env";
+import { sendBroadcasts } from "../bot/broadcast";
+import { endLateHandovers } from "../bot/handover";
 import { sendDueMessages } from "../bot/notify";
+import { remindCarts } from "../bot/cartRemind";
+import { cleanDemo, idleBefore } from "./jobs/demoCleanup";
+import { devReport, reportDay } from "./jobs/devReport";
+import { syncSheets } from "./jobs/sheets";
 import { SILENCE_MS, whatIsDue, type Due } from "./due";
 
 /** Calls to the provider per run and kind (PAY-12). */
@@ -27,11 +33,11 @@ export async function runScheduled(env: Env, now: number, counter: Counter = { n
   let due: Due;
   try {
     counter.n++;
-    due = await whatIsDue(env.DB, now);
+    due = await whatIsDue(env.DB, now, reportDay(env, now), idleBefore(env, now));
   } catch (e) {
     return logError("cron", e, { kind: "due" }); // the database does not answer: in a minute again
   }
-  if (!due.messages && !due.unpaid && !due.invoices && !due.refunds) return;
+  if (!Object.values(due).some(Boolean)) return;
 
   const db = getDb(countingD1(env.DB, counter));
   const deps = payDeps(env, db, now);
@@ -60,4 +66,11 @@ export async function runScheduled(env: Env, now: number, counter: Counter = { n
   if (due.refunds) await part("refunds", async () => each(await openRefunds(db, now - SILENCE_MS, MAX_CHECKS), (p) => checkRefund(deps, p)));
   // The parts above change orders, and the news goes out in the same minute.
   await part("messages", () => sendDueMessages(env, db, now, counter));
+  if (due.messages) await part("handover", () => endLateHandovers(env, db, now, counter));
+  if (due.messages) await part("sheets", () => syncSheets(env, db, now, counter));
+  if (due.report) await part("report", () => devReport(env, db, now, counter));
+  if (due.carts) await part("carts", () => remindCarts(env, db, now, counter));
+  // Last: news of the shop can wait, orders can not.
+  if (due.messages) await part("broadcast", () => sendBroadcasts(env, db, now, counter));
+  if (due.idle) await part("cleanup", () => cleanDemo(env, db, now, counter));
 }

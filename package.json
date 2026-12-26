@@ -16,7 +16,10 @@
     "deploy": "npm run cf:check && npm run build:webapp && wrangler deploy",
     "setup:bot": "tsx scripts/setup-bot.ts",
     "cf:check": "tsx scripts/check-account.ts",
-    "init-shop": "tsx scripts/init-shop.ts"
+    "media": "tsx scripts/optimize-media.ts",
+    "ai:eval": "npm run cf:check && tsx scripts/ai-eval.ts",
+    "init-shop": "tsx scripts/init-shop.ts",
+    "import-catalog": "tsx scripts/import-catalog.ts"
   },
   "dependencies": {
     "@date-fns/tz": "^1.5.0",

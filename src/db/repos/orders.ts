@@ -85,12 +85,18 @@ function matches(q: string): SQL | undefined {
   );
 }
 
-const PAGE = 30;
+export const ORDERS_PAGE = 30;
+
+/** «<created_at>_<id>» of the last order shown; an id may have «_» in it too. */
+export function cursorOf(cursor: string | undefined): { at: number | null; id: string } {
+  const m = /^(\d+)_(.+)$/.exec(cursor ?? "");
+  return m ? { at: Number(m[1]), id: m[2]! } : { at: null, id: "" };
+}
 
 /** The latest first. */
-export async function listOrders(db: Db, tenantId: string, { status, q, cursor, limit = PAGE }: OrderFilter): Promise<OrderPage> {
+export async function listOrders(db: Db, tenantId: string, { status, q, cursor, limit = ORDERS_PAGE }: OrderFilter): Promise<OrderPage> {
   const query = q?.trim();
-  const [at, id] = cursor?.split("_") ?? [];
+  const { at, id } = cursorOf(cursor);
   const rows = await db
     .select()
     .from(orders)
@@ -99,7 +105,7 @@ export async function listOrders(db: Db, tenantId: string, { status, q, cursor, 
         eq(orders.tenantId, tenantId),
         status && inArray(orders.status, typeof status === "string" ? [status] : [...status]),
         query ? matches(query) : undefined,
-        at && id ? or(lt(orders.createdAt, Number(at)), and(eq(orders.createdAt, Number(at)), lt(orders.id, id))) : undefined,
+        at === null ? undefined : or(lt(orders.createdAt, at), and(eq(orders.createdAt, at), lt(orders.id, id))),
       ),
     )
     .orderBy(desc(orders.createdAt), desc(orders.id))

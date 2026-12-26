@@ -1,9 +1,18 @@
 // Moving between screens: direction for the transition, scroll position on the way back, «back» that always works.
 import { navigate } from "wouter/use-hash-location";
+import type { MiaContext } from "../../../shared/types";
 import { createStore } from "./store";
 
-/** The question Mia's chat opens with («Шукаю: …», a product, an order). */
-export const miaQuestion = createStore("");
+/** What Mia's chat was opened from. */
+export interface MiaTopic {
+  /** A product or an order the next questions are about. */
+  context?: MiaContext;
+  /** Mia's first words about it. */
+  hello?: string;
+  /** Asked at once («Шукаю: …»). */
+  question?: string;
+}
+export const miaTopic = createStore<MiaTopic | null>(null);
 
 export type Direction = "forward" | "back" | "tab";
 
@@ -36,7 +45,7 @@ export function go(to: string): void {
 
 /** A main tab, or a screen that takes the place of the current one: nothing piles up in the history. */
 export function replace(to: string): void {
-  miaQuestion.set("");
+  miaTopic.set(null);
   scrolls.delete(to);
   direction = "tab";
   navigate(to, { replace: true });
@@ -57,7 +66,7 @@ export function restoreScroll(): void {
   window.scrollTo(0, direction === "back" ? (scrolls.get(here()) ?? 0) : 0);
 }
 
-export function askMia(question: string): void {
-  miaQuestion.set(question);
+export function askMia(topic: MiaTopic): void {
+  miaTopic.set(topic);
   go("/mia");
 }

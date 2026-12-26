@@ -8,7 +8,7 @@
 // - Each index is one more written row (§5). Think before adding one.
 import { sql } from "drizzle-orm";
 import { check, index, integer, primaryKey, sqliteTable, text, uniqueIndex, type AnySQLiteColumn } from "drizzle-orm/sqlite-core";
-import type { DemoView, DialogStatus, KbSection, Mode, OrderStatus, PaymentFailure, PaymentMethod, PaymentStatus, PromoType, Role, Unit } from "../../shared/types";
+import type { Audience, DemoView, DialogStatus, KbSection, Mode, OrderStatus, PaymentFailure, PaymentMethod, PaymentStatus, PromoType, Role, Unit } from "../../shared/types";
 
 const bool = (name: string) => integer(name, { mode: "boolean" });
 const tenantId = () =>
@@ -205,7 +205,7 @@ export const productImages = sqliteTable(
     tenantId: tenantId(),
     productId: text("product_id").notNull(),
     sort: integer("sort").notNull(),
-    /** "/media/rosynka/p_barrier-hero" (static, see staticImage), "tg:<file_id>" or "r2:<key>". */
+    /** "/media/rosynka/p_barrier-hero" (static, see staticImage), "tg:<media.id>" or "r2:<key>". */
     src: text("src").notNull(),
     w: integer("w").notNull(),
     h: integer("h").notNull(),
@@ -235,6 +235,23 @@ export const variants = sqliteTable(
     index("variants_product_idx").on(t.tenantId, t.productId, t.sort),
     stockCheck("variants_stock_ck", t),
   ],
+);
+
+/** Photos uploaded in the admin part: which files of the private Telegram channel they are (06-architecture §9). */
+export const media = sqliteTable(
+  "media",
+  {
+    /** Its photo is stored elsewhere as "tg:<id>". */
+    id: text("id").primaryKey(),
+    tenantId: tenantId(),
+    /** JSON: { "1600": file_id, "800": …, "400": …, "160": … }. */
+    files: text("files").notNull(),
+    type: text("type").notNull(),
+    w: integer("w").notNull(),
+    h: integer("h").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [index("media_tenant_idx").on(t.tenantId, t.createdAt)],
 );
 
 /** Demo: stock of the variants that changed, while the products live in the preset. */
@@ -571,7 +588,7 @@ export const broadcasts = sqliteTable(
   {
     id: text("id").primaryKey(),
     tenantId: tenantId(),
-    audience: text("audience").$type<"bought" | "not_bought" | "has_cart">().notNull(),
+    audience: text("audience").$type<Audience>().notNull(),
     textUk: text("text_uk").notNull(),
     textEn: text("text_en").notNull(),
     image: text("image"),

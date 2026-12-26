@@ -4,6 +4,7 @@ import { LANGS, type Lang } from "../../../shared/constants";
 import { t } from "../../core/i18n";
 import { setUser } from "../../db/repos/users";
 import { webAppUrl, type Env } from "../../env";
+import { chipButtons } from "./text";
 import { personOf, type Person } from "../person";
 
 const NAMES = ["shop", "orders", "mia", "help", "lang", "admin"] as const;
@@ -23,10 +24,10 @@ export async function answerCommand(ctx: Context, env: Env, { user, tenant, role
       await reply(t(lang, "msg.orders.text"), open(t(lang, "btn.orders"), "/orders"));
       return;
     case "mia":
-      await reply(t(lang, "msg.mia.text"), open(t(lang, "btn.mia"), "/mia"));
+      await reply(t(lang, "bot.mia.hello"), chipButtons(env, lang));
       return;
     case "help":
-      await reply(t(lang, "msg.help.text", { shop_name: tenant.name }), open(t(lang, "btn.help")));
+      await reply(t(lang, "msg.help.text", { shop_name: tenant.name }), open(t(lang, "btn.help")).row().text(t(lang, "btn.human"), "ai:human"));
       return;
     case "admin":
       // Every visitor of the demo owns their sandbox, whoever's eyes they look through now.
