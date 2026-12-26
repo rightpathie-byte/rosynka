@@ -204,3 +204,13 @@ it("in a chat only the list of messages scrolls: the page stays still while an a
   }
   for (const f of ["components/ChatLog.tsx", "components/Composer.tsx", "lib/typist.ts"]) expect(read(`${WEBAPP}/${f}`)).not.toMatch(/window\.scroll|sticky/);
 });
+
+// iPhone gives its own box to date and time fields: wider than the card, whatever width: 100% says.
+it("DS-03: date and time fields give up the box of the phone", () => {
+  const css = read(`${WEBAPP}/index.css`);
+  for (const type of ["date", "time"]) {
+    const rule = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].find((m) => m[1]!.includes(`input[type="${type}"]`));
+    expect(rule?.[2], type).toMatch(/appearance: none/);
+    expect(rule?.[2], type).toMatch(/min-width: 0/);
+  }
+});

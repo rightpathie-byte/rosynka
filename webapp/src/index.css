@@ -112,6 +112,14 @@
   textarea {
     scroll-margin: calc(40px + var(--safe-top)) 0 24px;
   }
+  /* iPhone draws its own box for these and gives it its own width, past the edge of the card. */
+  input[type="date"],
+  input[type="time"] {
+    appearance: none;
+    min-width: 0;
+    max-width: 100%;
+    text-align: start;
+  }
   /* A list of suggestions opening under the field must not push the field away. */
   html[data-typing] {
     overflow-anchor: none;
