@@ -16,13 +16,12 @@ import { resetFilters } from "./Catalog";
 
 function MiaBanner() {
   const t = useT();
+  // The whole card opens the chat, like the banner above; the tap on its button comes here too.
   return (
-    <section className="relative flex min-h-[132px] justify-between overflow-hidden rounded-lg bg-accent-soft p-5 text-on-accent-soft">
+    <section onClick={() => replace("/mia")} className="relative flex min-h-[132px] cursor-pointer justify-between overflow-hidden rounded-lg bg-accent-soft p-5 text-on-accent-soft">
       <div className="flex max-w-[62%] flex-col items-start justify-between gap-4">
         <h2 className="t-h2">{t("home.mia")}</h2>
-        <Button small onClick={() => replace("/mia")}>
-          {t("mia.ask")}
-        </Button>
+        <Button small>{t("mia.ask")}</Button>
       </div>
       <MiaFace className="size-24 self-center rounded-bl-md" iconSize={40} />
     </section>
