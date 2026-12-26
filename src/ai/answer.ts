@@ -5,6 +5,7 @@ import { available } from "../shop/stock";
 import { t } from "../core/i18n";
 import { FINAL_SCHEMA, MARKUP, parseFinal, plain, type AnswerStatus, type Final } from "./format";
 import { budgetsIn, EXPLAIN, percentsIn, learn, mended, newFacts, problemOf, shorten, withoutWrongSums, type Named } from "./guard";
+import { forModel, type Said } from "./history";
 import { showcase, systemPrompt, type PromptInput } from "./prompt";
 import type { AiMessage, AiProvider } from "./provider";
 import { SentenceStream } from "./stream";
@@ -14,12 +15,19 @@ const MAX_STEPS = 3;
 const MAX_TOKENS = 900;
 /** Follows the results of the tools: open models forget the format by then, and the whole answer is written twice. */
 const next = (last: boolean): string => `[${last ? "There are no more tools: reply" : "If this is enough, reply"} now with ONLY the JSON object from OUTPUT, starting with {. No plain text.]`;
+/** In a talk open models answer from what was said before, prices included, and forget to look into the catalog. */
+const REMINDER = "[Reminder, not from the customer: to name a product, a price or a rule of the shop, call a tool first. Do not take them from the messages above.]";
+/** Cards under the server's own words. */
+const FOUND_PICKS = 3;
 /** Cards under one answer. */
 export const MAX_PICKS = 6;
 
+/** Mistakes of an answer without facts; a promise or a link is not cured by the catalog. */
+const LOOK_UP: readonly string[] = ["price", "product", "discount", "format"];
+
 export interface AnswerInput extends PromptInput, Pick<ToolContext, "product" | "lastOrder"> {
   /** Earlier messages, the oldest first. */
-  history: readonly { role: "user" | "assistant"; text: string }[];
+  history: readonly Said[];
   question: string;
   /** The day's allowance is running out (§4.2). */
   short: boolean;
@@ -73,7 +81,11 @@ export async function answer(ai: AiProvider, input: AnswerInput, emit: Emit = {}
   learn(facts, showcase(input));
   for (const a of budgetsIn(input.question)) facts.amounts.add(a);
   for (const p of percentsIn(input.question)) facts.asked.add(p);
-  const tools: ToolContext = { ...input, facts, maxProducts: input.short ? 5 : 8 };
+  const tools: ToolContext = { ...input, facts, maxProducts: input.short ? 5 : 8, found: [] };
+  /** Nothing has been looked up yet, nor asked to be. */
+  let blind = true;
+  /** Without a tool the model can know no ids: one strange id means a strange product in the text. Later it is just left out. */
+  const invents = (f: Pick<Final, "product_ids">) => f.product_ids.length > 0 && f.product_ids[blind ? "some" : "every"]((id) => !catalog.products.some((p) => p.id === id && p.visible));
   const named = (f: Pick<Final, "product_ids" | "variant_ids">): Named => ({
     freeDeliveryFrom,
     prices: picksOf(catalog.products, f).map((k) => {
@@ -83,19 +95,22 @@ export async function answer(ai: AiProvider, input: AnswerInput, emit: Emit = {}
     }),
   });
 
-  const messages: AiMessage[] = [...input.history.map((m) => ({ role: m.role, text: m.text })), { role: "user", text: input.question }];
+  const messages: AiMessage[] = [...forModel(input.history)];
+  const talk = messages.length > 0;
+  messages.push({ role: "user", text: talk ? `${input.question}\n\n${REMINDER}` : input.question });
   let cost = 0;
   let shown = "";
   let bad = false;
-  const request = (o: { last: boolean; stream: boolean }) => {
+  const request = (o: { last: boolean; must?: boolean; stream: boolean }) => {
+    bad = shown !== "";
     const sentences = new SentenceStream((s, picks) => {
       const text = withoutWrongSums(plain(s), facts, named(picks));
       if (!text) return;
-      if (bad || MARKUP.test(text) || problemOf(shown + text, facts, named(picks)) !== null) return void (bad = true);
+      if (bad || invents(picks) || MARKUP.test(text) || problemOf(shown + text, facts, named(picks)) !== null) return void (bad = true);
       shown += text;
       emit.delta?.(text);
     });
-    return ai.complete({ system, messages, tools: TOOLS, noMoreTools: o.last, schema: FINAL_SCHEMA, maxTokens: MAX_TOKENS, signal: input.signal, ...(o.stream ? { onText: (piece: string) => sentences.push(piece) } : {}) });
+    return ai.complete({ system, messages, tools: TOOLS, noMoreTools: o.last, mustCall: o.must, schema: FINAL_SCHEMA, maxTokens: MAX_TOKENS, signal: input.signal, ...(o.stream ? { onText: (piece: string) => sentences.push(piece) } : {}) });
   };
   const system = systemPrompt(input);
   const finish = (f: Final): Answer => {
@@ -103,23 +118,43 @@ export async function answer(ai: AiProvider, input: AnswerInput, emit: Emit = {}
     if (text !== shown.trim()) emit.replace?.(text);
     return { text, picks: picksOf(catalog.products, f), status: f.status, reason: f.status === "handover" ? "asked" : null, cost };
   };
+  /** The words did not come out. If the search did, what it has found is what the buyer asked for. */
+  const safe = (wrong: string): Answer => {
+    const found = LOOK_UP.includes(wrong) ? tools.found.slice(0, FOUND_PICKS) : [];
+    return finish({ product_ids: found, variant_ids: [], status: found.length > 0 ? "answered" : "unknown", text: t(lang, found.length > 0 ? "mia.found" : "mia.unknown") });
+  };
   const textOf = (f: Final) => mended(plain(f.text), facts, named(f));
   const wrongWith = (f: Final | null) => {
     if (!f) return "format";
+    if (invents(f)) return "product";
     const text = textOf(f);
     return text === null ? "price" : problemOf(text, facts, named(f));
   };
 
   try {
-    const steps = input.short ? MAX_STEPS - 1 : MAX_STEPS;
+    let steps = input.short ? MAX_STEPS - 1 : MAX_STEPS;
+    let must = false;
     let raw = "";
     for (let step = 1; step <= steps; step++) {
-      const c = await request({ last: step === steps, stream: true });
+      const c = await request({ last: step === steps, must, stream: true });
       cost += c.cost;
       raw = c.text;
       const over = c.calls.find((x) => x.name === "handover");
       if (over) return { text: "", picks: [], status: "handover", reason: HANDOVER_REASONS.find((r) => r === over.args.reason) ?? "asked", cost };
-      if (c.calls.length === 0) break;
+      if (c.calls.length === 0) {
+        const wrong = wrongWith(parseFinal(raw));
+        if (!blind || !wrong || !LOOK_UP.includes(wrong)) break;
+        // Nothing was looked up, so there is nothing to correct the answer with: once more, with the catalog open.
+        emit.rejected?.(`${wrong}, without a tool`, raw);
+        must = true;
+        blind = false;
+        steps++;
+        messages.push({ role: "assistant", text: !raw || MARKUP.test(raw) ? "{}" : raw });
+        messages.push({ role: "user", text: `[automatic check, not the customer] Your answer was not shown: ${wrong === "format" ? "it was not the JSON object that OUTPUT asks for" : EXPLAIN[wrong]}. You have not looked anything up yet. Call the tool you need for the customer's question now, then answer it.` });
+        continue;
+      }
+      must = false;
+      blind = false;
       emit.searching?.();
       // Words before a tool call are not the answer.
       raw = "";
@@ -132,18 +167,19 @@ export async function answer(ai: AiProvider, input: AnswerInput, emit: Emit = {}
     const problem = wrongWith(first);
     if (first && problem === null) return finish(first);
 
-    // Marks of a call in the history would invite one more.
     emit.rejected?.(problem ?? "format", raw);
+    // Asked to look into the catalog, it has not: that was the second try.
+    if (must) return safe(problem ?? "format");
+    // Marks of a call in the history would invite one more.
     messages.push({ role: "assistant", text: !raw || MARKUP.test(raw) ? "{}" : raw });
     messages.push({ role: "user", text: `[automatic check, not the customer] Your answer was not shown: ${problem === "format" || problem === null ? "it was not the JSON object that OUTPUT asks for. There are no more tools: use what you already know" : EXPLAIN[problem]}. Write the whole answer to the customer's question again, correctly, as the JSON object.` });
     const c = await request({ last: true, stream: false });
     cost += c.cost;
     const second = parseFinal(c.text);
     if (second && wrongWith(second) === null) return finish(second);
-    emit.rejected?.(wrongWith(second) ?? "format", c.text);
-    const text = t(lang, "mia.unknown");
-    emit.replace?.(text);
-    return { text, picks: [], status: "unknown", reason: null, cost };
+    const wrong = wrongWith(second) ?? "format";
+    emit.rejected?.(wrong, c.text);
+    return safe(wrong);
   } catch (e) {
     throw new AiFailure(cost, e);
   }

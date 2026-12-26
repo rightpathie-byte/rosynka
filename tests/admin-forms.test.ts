@@ -40,6 +40,12 @@ describe("the product's form", () => {
     expect(one({ oldPrice: "450" })).toEqual(["oldPrice"]);
     expect(one({ oldPrice: "," })).toEqual(["oldPrice"]);
     expect(one({ oldPrice: "500" })).toEqual([]);
+    // The server takes up to 100 000 ₴: the form says so itself, and 99 999 ₴ is fine without an old price below it.
+    expect(one({ price: "99999" })).toEqual([]);
+    expect(one({ price: "100000" })).toEqual([]);
+    expect(one({ price: "100001" })).toEqual(["priceMax"]);
+    expect(one({ price: "99999", oldPrice: "620" })).toEqual(["oldPrice"]);
+    expect(one({ price: "99999", oldPrice: "100001" })).toEqual(["oldPriceMax"]);
     expect(one({ amount: "0" })).toEqual(["amount"]);
     // Below what unpaid orders hold; the number as it was may stay.
     expect(one({ reserved: 3, was: 5, stock: "2" })).toEqual(["stock"]);

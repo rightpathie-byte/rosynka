@@ -121,6 +121,8 @@ export const TTN = /^\d{14}$/;
 
 /** «Залишилось N» is shown at this many and fewer (A-03). */
 export const LOW_STOCK = 3;
+/** The highest price, in kopiyky: 100 000 ₴. */
+export const MAX_PRICE = 100_000_00;
 /** The most pieces of one variant in the stock. */
 export const MAX_STOCK = 99_999;
 /** The most pieces of one variant in a cart. */

@@ -255,7 +255,10 @@ function Mask<K extends string>({ title, list, mask, name, onChange }: { title: 
 function Variant({ v, n, errors, onChange, onRemove }: { v: VariantForm; n: number; errors: VariantError[]; onChange: (patch: Partial<VariantForm>) => void; onRemove: (() => void) | null }) {
   const t = useT();
   const whole = (typed: string, max: number) => typed.replace(/\D/g, "").slice(0, String(max).length);
-  const wrong = (e: Exclude<VariantError, "stock">) => (errors.includes(e) ? t(`adm.prod.err.${e}`) : null);
+  const wrong = (...list: Exclude<VariantError, "stock">[]) => {
+    const e = list.find((x) => errors.includes(x));
+    return e ? t(`adm.prod.err.${e}`) : null;
+  };
   return (
     <fieldset className="flex min-w-0 flex-col gap-3 border-b border-border pb-4 last-of-type:border-0 last-of-type:pb-0">
       <div className="flex min-h-10 items-center justify-between">
@@ -268,8 +271,8 @@ function Variant({ v, n, errors, onChange, onRemove }: { v: VariantForm; n: numb
           <p className="t-small mb-1.5">{t("adm.prod.unit")}</p>
           <Segment block label={t("adm.prod.unit")} value={v.unit} options={UNITS.map((u) => ({ value: u, text: t(`adm.prod.unit.${u}`) }))} onChange={(unit) => onChange({ unit })} />
         </div>
-        <TextField label={t("adm.prod.price")} note=" " inputMode="decimal" value={v.price} error={wrong("price")} onChange={(x) => onChange({ price: moneyChars(x) })} />
-        <TextField label={t("adm.prod.old")} note=" " inputMode="decimal" value={v.oldPrice} error={wrong("oldPrice")} onChange={(x) => onChange({ oldPrice: moneyChars(x) })} />
+        <TextField label={t("adm.prod.price")} note=" " inputMode="decimal" value={v.price} error={wrong("price", "priceMax")} onChange={(x) => onChange({ price: moneyChars(x) })} />
+        <TextField label={t("adm.prod.old")} note=" " inputMode="decimal" value={v.oldPrice} error={errors.includes("oldPriceMax") ? wrong("oldPriceMax") : errors.includes("oldPrice") ? `${wrong("oldPrice")}. ${t("adm.prod.old.hint")}` : null} onChange={(x) => onChange({ oldPrice: moneyChars(x) })} />
         <TextField
           label={t("adm.prod.left")}
           note=" "

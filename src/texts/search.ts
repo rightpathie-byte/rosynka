@@ -6,13 +6,13 @@ export const SKIN_WORDS: Record<SkinType, string> = {
   normal: "нормальна шкіра normal skin",
   combination: "комбінована шкіра combination skin",
   oily: "жирна шкіра oily skin",
-  sensitive: "чутлива шкіра sensitive skin",
+  sensitive: "чутлива реактивна подразнена шкіра sensitive reactive irritated sensitized skin",
 };
 
 export const CONCERN_WORDS: Record<Concern, string> = {
-  dehydration: "зневоднення зволоження dehydration hydration",
-  dryness: "сухість лущення dryness flaking",
-  redness: "почервоніння redness",
+  dehydration: "зневоднення зневоднена зволоження dehydration dehydrated hydration",
+  dryness: "сухість лущення стягнутість dryness flaking tightness",
+  redness: "почервоніння подразнення redness irritation",
   breakouts: "висипання прищі акне breakouts acne pimples",
   pores: "розширені пори enlarged pores",
   dullness: "тьмяність сяйво dullness glow",

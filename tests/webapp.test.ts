@@ -155,3 +155,9 @@ describe("starting inside Telegram", () => {
     expect([button.isActive, button.isProgressVisible]).toEqual([false, false]);
   });
 });
+
+it("the send button of a chat never takes the focus from the field: the keyboard stays open", () => {
+  const composer = readFileSync("webapp/src/components/Composer.tsx", "utf8");
+  expect(composer).toMatch(/onMouseDown=\{\(e\) => e\.preventDefault\(\)\}/);
+  expect(composer).not.toMatch(/\sdisabled=/);
+});

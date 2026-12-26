@@ -1,5 +1,5 @@
 // The product's form (F-A3): what is typed ↔ what the server saves, and what is wrong with it.
-import { MAX_STOCK, type Unit } from "../../../shared/constants";
+import { MAX_PRICE, MAX_STOCK, type Unit } from "../../../shared/constants";
 import type { AdminProductDto, Ingredient, SaveProduct } from "../../../shared/types";
 import { parseMoney, showMoney } from "./money";
 
@@ -54,7 +54,7 @@ export function toForm({ id: _, variants, ingredients, ...p }: AdminProductDto):
   };
 }
 
-export type VariantError = "amount" | "price" | "oldPrice" | "stock";
+export type VariantError = "amount" | "price" | "priceMax" | "oldPrice" | "oldPriceMax" | "stock";
 export interface FormErrors {
   name: boolean;
   variants: Record<string, VariantError[]>;
@@ -69,7 +69,9 @@ function variantErrors(v: VariantForm): VariantError[] {
   return [
     ...(Number.isInteger(amount) && amount >= 1 && amount <= 100_000 ? [] : ["amount" as const]),
     ...(price !== null && price > 0 ? [] : ["price" as const]),
+    ...(price !== null && price > MAX_PRICE ? ["priceMax" as const] : []),
     ...(v.oldPrice !== "" && (old === null || old <= (price ?? 0)) ? ["oldPrice" as const] : []),
+    ...(old !== null && old > MAX_PRICE ? ["oldPriceMax" as const] : []),
     // Goods of unpaid orders: the shop has already promised them.
     ...(stock > MAX_STOCK || (stock !== v.was && stock < v.reserved) ? ["stock" as const] : []),
   ];

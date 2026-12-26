@@ -27,6 +27,8 @@ export interface AiRequest {
   tools?: readonly ToolSpec[];
   /** The tools stay known, but the model has to answer now. */
   noMoreTools?: boolean;
+  /** The model has to call some tool now. */
+  mustCall?: boolean;
   /** The answer must be JSON of this schema (where the provider can promise it). */
   schema?: Record<string, unknown>;
   maxTokens: number;
@@ -111,7 +113,7 @@ function openAiBody(req: AiRequest) {
             : [{ role: m.role, content: m.text }],
       ),
     ],
-    ...(req.tools ? { tools: req.tools.map((t) => ({ type: "function" as const, function: t })), tool_choice: req.noMoreTools ? ("none" as const) : ("auto" as const) } : {}),
+    ...(req.tools ? { tools: req.tools.map((t) => ({ type: "function" as const, function: t })), tool_choice: req.noMoreTools ? ("none" as const) : req.mustCall ? ("required" as const) : ("auto" as const) } : {}),
     max_completion_tokens: req.maxTokens,
     stream: true as const,
     stream_options: { include_usage: true },
@@ -215,7 +217,7 @@ function claude(root: string, key: string, model: string, limit: number): AiProv
               ? { role: "assistant", content: [...(m.text ? [{ type: "text", text: m.text }] : []), ...m.calls.map((c) => ({ type: "tool_use", id: c.id, name: c.name, input: c.args }))] }
               : { role: m.role, content: m.text },
         ),
-        ...(req.tools ? { tools: req.tools.map(({ name, description, parameters }) => ({ name, description, input_schema: parameters })), tool_choice: { type: req.noMoreTools ? "none" : "auto" } } : {}),
+        ...(req.tools ? { tools: req.tools.map(({ name, description, parameters }) => ({ name, description, input_schema: parameters })), tool_choice: { type: req.noMoreTools ? "none" : req.mustCall ? "any" : "auto" } } : {}),
         ...(req.schema ? { output_config: { format: { type: "json_schema", schema: req.schema } } } : {}),
       };
       let text = "";

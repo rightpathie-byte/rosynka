@@ -47,6 +47,8 @@ export interface ToolContext {
   /** 8, or 5 when the day's allowance is running out (§4.2). */
   maxProducts: number;
   facts: Facts;
+  /** Ids the last successful search has given. */
+  found: string[];
   product(id: string): Promise<Product | null>;
   /** The customer's own last order (AI-10). */
   lastOrder(): Promise<AdminOrder | null>;
@@ -87,6 +89,7 @@ function findProducts(ctx: ToolContext, args: Record<string, unknown>) {
   if (list.length === 0 && filtered) list = [...catalog.products].sort((a, b) => b.popularity - a.popularity).filter(fits);
   const inStock = (p: CatalogProduct) => p.variants.some((v) => available(v) > 0);
   const shown = (args.in_stock_only === false ? list : list.filter(inStock)).slice(0, ctx.maxProducts);
+  if (shown.length > 0) ctx.found = shown.map((p) => p.id);
   const soldOut = list.filter((p) => !inStock(p) && !shown.includes(p)).slice(0, 3);
   const name = (p: CatalogProduct) => (lang === "en" ? p.nameEn : p.nameUk);
   return {

@@ -61,6 +61,20 @@ const ARTICLES: readonly Text[] = [
     bodyEn: "You need SPF in winter and on cloudy days too. In the sun, reapply it every 2–3 hours — a stick makes that easy.",
   },
   {
+    section: "care",
+    titleUk: "Типи й стани шкіри",
+    titleEn: "Skin types and skin states",
+    bodyUk: "Тип шкіри майже не змінюється: суха, нормальна, комбінована, жирна. Стан — набутий і тимчасовий, він буває за будь-якого типу: зневоднена (стягнутість, тьмяність), чутлива, реактивна (швидко червоніє, поколює або пече від холоду, вітру, стресу чи нових засобів), подразнена після активних засобів. Спершу заспокоюємо стан, потім повертаємось до догляду за типом.",
+    bodyEn: "A skin type hardly changes: dry, normal, combination, oily. A state is acquired and temporary, and any type can have it: dehydrated (tight, dull), sensitive, reactive (quickly turns red, tingles or stings from cold, wind, stress or new products), irritated by strong actives. Calm the state first, then return to the care for your type.",
+  },
+  {
+    section: "care",
+    titleUk: "Реактивна й подразнена шкіра",
+    titleEn: "Reactive and irritated skin",
+    bodyUk: "Для реактивної шкіри — мінімум засобів: м'яке очищення, зволоження, крем для захисного бар'єра, вранці SPF. Поки шкіра не заспокоїться, без кислот, ретиналю, вітаміну C та скрабів. Нове додавайте по одному, спершу спробуйте на згині ліктя. Якщо печіння чи почервоніння не минає — зверніться до дерматолога.",
+    bodyEn: "Reactive skin needs few products: a gentle cleanser, hydration, a barrier cream, SPF in the morning. Until the skin calms down, no acids, retinal, vitamin C or scrubs. Add new products one at a time and patch-test them on the inside of your elbow first. If stinging or redness doesn't go away, see a dermatologist.",
+  },
+  {
     section: "about",
     titleUk: "Rosynka",
     titleEn: "Rosynka",

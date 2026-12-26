@@ -1,6 +1,6 @@
 // API types shared by the Worker and the Mini App, and the zod schemas of stored JSON and request bodies.
 import { z } from "zod";
-import { AUDIENCES, CANCEL_REASONS, CATEGORY_ICONS, DEMO_VIEWS, KB_SECTIONS, MAX_BROADCAST_TEXT, MAX_KB_TEXT, MAX_PHOTOS, MAX_QUESTION, MAX_STOCK, UNITS } from "./constants";
+import { AUDIENCES, CANCEL_REASONS, CATEGORY_ICONS, DEMO_VIEWS, KB_SECTIONS, MAX_BROADCAST_TEXT, MAX_KB_TEXT, MAX_PHOTOS, MAX_PRICE, MAX_QUESTION, MAX_STOCK, UNITS } from "./constants";
 import type { Audience, DemoView, DialogStatus, ErrorCode, KbSection, Lang, Mode, OrderStatus, PaymentFailure, PaymentMethod, PaymentStatus, PromoReason, PromoType, Role, Unit } from "./constants";
 
 export type {
@@ -499,7 +499,6 @@ export interface AdminProductDto {
   variants: AdminVariantDto[];
 }
 
-const MAX_PRICE = 100_000_00;
 const saveVariantSchema = z
   .object({
     /** null = a new one. */

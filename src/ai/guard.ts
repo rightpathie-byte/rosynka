@@ -13,7 +13,7 @@ export interface Facts {
   codes: Set<string>;
 }
 
-export type Problem = "price" | "discount" | "promise" | "link" | "code" | "shop";
+export type Problem = "price" | "product" | "discount" | "promise" | "link" | "code" | "shop";
 
 export const newFacts = (): Facts => ({ amounts: new Set(), percents: new Set(), asked: new Set(), codes: new Set() });
 
@@ -112,6 +112,7 @@ export function mended(text: string, facts: Facts, named: Named): string | null 
 /** What the model is told before its second try. */
 export const EXPLAIN: Record<Problem, string> = {
   price: "it names a sum in ₴ that is not in the tool results. Use only prices returned by the tools, or their exact sum",
+  product: "it recommends products that this shop does not have. Recommend only products returned by the tools, with their ids",
   discount: "it names a discount that does not exist",
   promise: "it promises a cure or a guaranteed result. Remove such words",
   link: "it contains a link. Links are not allowed",

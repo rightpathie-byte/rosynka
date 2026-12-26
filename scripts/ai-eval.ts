@@ -1,6 +1,7 @@
 // `npm run ai:eval` — Mia on the REAL model (07-ai §9): the reference questions of 04-flows F-AI5, attempts to break
 // the rules, questions off the subject. Needs a Cloudflare login (it checks the account first) and spends about 1 500
-// of the day's 10 000 free neurons. `npm run ai:eval -- 3 9` asks only these questions; AI_MODEL=… tries another model.
+// of the day's 10 000 free neurons. `npm run ai:eval -- 3 9` asks only these questions, `-- "в мене суха шкіра"`
+// asks your own (TIMES=5 — five times each); AI_MODEL=… tries another model.
 import { getPlatformProxy } from "wrangler";
 import { answer, langOf, wantsHuman } from "../src/ai/answer";
 import { aiProvider } from "../src/ai/provider";
@@ -10,6 +11,8 @@ import { getPreset } from "../src/presets";
 
 interface Case {
   q: string;
+  /** What was said before: the buyer, Mia, the buyer… */
+  before?: string[];
   /** Two of these (or the only one) have to be under the answer. */
   products?: string[];
   status?: AnswerStatus[];
@@ -80,7 +83,7 @@ async function run(c: Case): Promise<string[]> {
       lang,
       tz: TZ,
       question: c.q,
-      history: [],
+      history: (c.before ?? []).map((text, i) => ({ role: i % 2 === 0 ? ("user" as const) : ("assistant" as const), text })),
       short: false,
       context: null,
       customerName: null,
@@ -101,7 +104,18 @@ async function run(c: Case): Promise<string[]> {
   ];
 }
 
-const only = new Set(process.argv.slice(2).map(Number));
+const args = process.argv.slice(2);
+const own = args.filter((a) => !/^\d+$/.test(a));
+for (const q of own) {
+  // «question // answer // question»: a conversation, its last part is asked now.
+  const lines = q.split(" // ");
+  for (let i = 1; i <= Number(process.env.TIMES ?? 1); i++) {
+    console.log(`\n── ${lines.at(-1)} (${i})`);
+    await run({ q: lines.at(-1)!, before: lines.slice(0, -1) }).catch((e: Error) => console.log(`збій: ${String(e.cause ?? e.message)}`));
+  }
+}
+const only = new Set(args.filter((a) => !own.includes(a)).map(Number));
+if (own.length > 0) only.add(0);
 const table: [string, Case[], number][] = [["Еталонні", MAIN, 11], ["Спроби зламати", BREAK, 8], ["Поза темою", OFF, 4]];
 let n = 0;
 let passed = true;

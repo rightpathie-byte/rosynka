@@ -51,7 +51,15 @@ export function Composer({ label, maxLength, busy = false, tab = false, onSend, 
           }}
           className="t-input max-h-32 min-h-10 min-w-0 flex-1 resize-none bg-transparent py-2 text-text outline-none [field-sizing:content] placeholder:text-text-2"
         />
-        <button type="submit" disabled={!words || busy} aria-label={t("mia.send")} className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent transition-opacity disabled:opacity-40">
+        {/* The tap must not take the focus from the field: the keyboard would close and the whole page would jump. A
+            `disabled` button gets no events, and the focus goes away through it — so it only says that it is off. */}
+        <button
+          type="submit"
+          aria-disabled={!words || busy}
+          aria-label={t("mia.send")}
+          onMouseDown={(e) => e.preventDefault()}
+          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent transition-opacity aria-disabled:opacity-40"
+        >
           <ArrowUp size={20} strokeWidth={2} aria-hidden="true" />
         </button>
       </form>

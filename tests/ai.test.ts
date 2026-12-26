@@ -2,6 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { langOf, wantsHuman } from "../src/ai/answer";
 import { parseFinal, plain } from "../src/ai/format";
+import { forModel } from "../src/ai/history";
+import { t } from "../src/core/i18n";
 import { learn, newFacts, problemOf, shorten } from "../src/ai/guard";
 import { aiProvider, DAILY_NEURONS } from "../src/ai/provider";
 import { SentenceStream } from "../src/ai/stream";
@@ -225,7 +227,61 @@ describe("tools", () => {
     ai.steps = [search(), search(), search({ query: "крем" })];
     const r = await ask("Щось цікаве");
     expect(ai.asked.map((a) => a.input.tool_choice)).toEqual(["auto", "auto", "none", "none"]);
-    expect(said(r.events)).toContain("вигадувати не хочу");
+    expect(said(r.events)).toContain("Ось що є в магазині");
+  });
+});
+
+describe("AI-16: an answer out of the model's head", () => {
+  const invented = final("Для сухої шкіри раджу:\n1. Skin Barrier — крем (580 ₴).\n2. Soothing — крем (490 ₴).", { products: ["creme_barrier", "creme_soothing"] });
+  const right = final("Для сухої шкіри раджу Barrier — крем з керамідами (580 ₴).", { products: ["p_barrier"] });
+
+  it("AI-16: nothing was looked up and the answer is wrong → the model has to look into the catalog", async () => {
+    ai.steps = [invented, search({ skin_type: "dry" }), right];
+    const { events: e } = await ask("крем для сухої шкіри");
+    expect(ai.asked.map((a) => a.input.tool_choice)).toEqual(["auto", "required", "auto"]);
+    expect(said(e)).toBe("Для сухої шкіри раджу Barrier — крем з керамідами (580 ₴).");
+    expect(JSON.stringify(e)).not.toMatch(/Soothing|490/);
+    expect(e.find((x) => x.event === "products")!.data.picks).toHaveLength(1);
+  });
+
+  it("AI-16: products that do not exist are caught without a price too, and never shown", async () => {
+    ai.steps = [final("Раджу Soothing — крем, що заспокоює. Додати?", { products: ["creme_soothing"] }), search({ concern: "redness" }), right];
+    const { events: e } = await ask("в мене реактивна шкіра, суха");
+    expect(JSON.stringify(e)).not.toContain("Soothing");
+    expect(said(e)).toContain("Barrier");
+  });
+
+  it("AI-16: the words fail again, but the shop has something → its cards instead of «не знаю»", async () => {
+    const wrong = final("Barrier — крем (111 ₴).", { products: ["p_barrier"] });
+    ai.steps = [search({ skin_type: "dry", concern: "dryness" }), wrong, wrong];
+    const { events: e } = await ask("крем для сухої шкіри");
+    expect(said(e)).toContain("Ось що є в магазині");
+    expect(e.find((x) => x.event === "products")!.data.picks).toHaveLength(3);
+    expect(e.at(-1)!.data.answer).toBe("answered");
+    // A cure promised twice is another matter: no goods under it.
+    const cure = final("Barrier лікує екзему.", { products: ["p_barrier"] });
+    ai.steps = [search({ skin_type: "dry" }), cure, cure];
+    expect(said((await ask("А від екземи?")).events)).toContain("вигадувати не хочу");
+  });
+
+  it("AI-16: the history has no «не знаю» and no notes about managers, and each side speaks in turn", () => {
+    const h = (role: "user" | "assistant", text: string) => ({ role, text });
+    expect(
+      forModel([h("assistant", t("uk", "msg.back_to_ai.text")), h("user", "поможи підібрати крем"), h("assistant", "Який тип шкіри?"), h("user", "реактивна, суха"), h("assistant", t("uk", "mia.unknown")), h("user", "крем для сухої")]),
+    ).toEqual([h("user", "поможи підібрати крем"), h("assistant", "Який тип шкіри?"), h("user", "реактивна, суха\nкрем для сухої")]);
+    expect(forModel([h("user", "?"), h("assistant", t("en", "msg.handover.text")), h("assistant", "Вітаю, я Олена.")])).toEqual([h("user", "?"), h("assistant", "Вітаю, я Олена.")]);
+  });
+
+  it("AI-17: reactive skin and other states are in the rules, the search and the knowledge base", async () => {
+    const { products } = (await olena("GET", "/catalog")).body;
+    ai.steps = [{ calls: [{ name: "search_products", args: { query: "крем реактивна шкіра" } }, { name: "get_kb", args: { query: "реактивна шкіра" } }] }, final("Ок.")];
+    await ask("Що порадите для реактивної шкіри?");
+    const [goods, kb] = ai.asked[1]!.input.messages.filter((m) => m.role === "tool").map((m) => JSON.parse(/^<tool_result>(.*)<\/tool_result>/s.exec(m.content!)![1]!));
+    expect(goods.products[0].skin).toContain("sensitive");
+    expect(goods.products.map((p: any) => p.id)).toContain("p_barrier");
+    expect(kb.articles[0].text).toMatch(/реактивн/i);
+    expect(systemOf(0)).toMatch(/reactive[^\n]*skin_type "sensitive"/);
+    expect(products.length).toBeGreaterThan(0);
   });
 });
 
@@ -431,12 +487,12 @@ describe("A-05: the knowledge base", () => {
   it("add, change, delete; a stale form is refused; other visitors see the preset", async () => {
     const { id } = (await olena("POST", "/admin/kb", form)).body;
     const list = async (who = olena) => (await who("GET", "/admin/kb")).body.articles as any[];
-    expect(await list()).toHaveLength(11);
+    expect(await list()).toHaveLength(13);
     expect((await olena("PUT", `/admin/kb/${id}`, { ...form, bodyUk: "Спати довше.", version: 1 })).status).toBe(200);
     expect((await olena("PUT", `/admin/kb/${id}`, { ...form, version: 1 })).body.error.code).toBe("VERSION_CONFLICT");
     expect((await olena("DELETE", `/admin/kb/${id}`)).status).toBe(200);
     expect((await olena("DELETE", `/admin/kb/${id}`)).status).toBe(404);
-    expect(await list()).toHaveLength(10);
+    expect(await list()).toHaveLength(12);
     expect((await olena("POST", "/admin/kb", { ...form, titleUk: " " })).body.error.details.fields).toEqual(["titleUk"]);
   });
 

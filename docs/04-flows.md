@@ -541,7 +541,7 @@ S-PROFILE: «Мої замовлення · Обране · Мова · Нови
 | Варіанти | Варіант · Об'єм · Ціна · Стара ціна · Залишок · + Ще варіант | Variant · Size · Price · Old price · Stock · + Add variant |
 | Мова | Перемикач «UA / EN» над полями; незаповнена англійська → позначка «немає перекладу» | "UA / EN" switch above fields; missing English → "no translation" badge |
 | Збереження | MB: Зберегти · T: Збережено | MB: Save · T: Saved |
-| Помилки | Вкажіть назву українською · Ціна має бути більшою за 0 · Стара ціна має бути більшою за нову | Enter a Ukrainian name · Price must be above 0 · Old price must be higher than price |
+| Помилки | Вкажіть назву українською · Ціна має бути більшою за 0 · Стара ціна має бути більшою за нову. Якщо знижки немає — очистіть це поле · Найбільша ціна — 100 000 ₴ | Enter a Ukrainian name · Price must be above 0 · Old price must be higher than price. No discount? Clear this field · The highest price is ₴100,000 |
 | Фото завантажується | Завантажуємо… {p}% | Uploading… {p}% |
 | Фото завелике | Фото більше 10 МБ — оберіть інше. | Photo is over 10 MB — choose another. |
 | Приховати | D: Приховати «{name}» з магазину? Він зникне з каталогу й відповідей Мії, але лишиться в замовленнях. | D: Hide "{name}" from the shop? It will disappear from the catalog and Mia's answers but stay in orders. |

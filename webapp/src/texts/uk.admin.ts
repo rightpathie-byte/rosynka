@@ -117,7 +117,10 @@ export const ukAdmin = {
   "adm.prod.err.name": "Вкажіть назву українською",
   "adm.prod.err.amount": "Вкажіть об'єм цілим числом", // own
   "adm.prod.err.price": "Ціна має бути більшою за 0",
+  "adm.prod.err.priceMax": "Найбільша ціна — 100 000 ₴", // own
   "adm.prod.err.oldPrice": "Стара ціна має бути більшою за нову",
+  "adm.prod.err.oldPriceMax": "Найбільша ціна — 100 000 ₴", // own
+  "adm.prod.old.hint": "Якщо знижки немає — очистіть це поле", // own
   "adm.prod.err.variant": "У неоплаченому замовленні є цей варіант — прибрати його поки не можна.", // own
   "adm.prod.err.none": "Спершу створіть категорію.", // own
   "adm.save": "Зберегти",
