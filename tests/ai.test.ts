@@ -64,6 +64,30 @@ describe("AI-02, AI-03: the guard", () => {
     for (const bad of ["Лише 399 ₴!", "Разом 1 400 ₴", "₴1,381", "коштує 420,50 ₴", "250 грн", "100 UAH"]) expect(check(bad), bad).toBe("price");
   });
 
+  it("AI-02: a wrong total is left out with its sentence, the advice stays and no second try is made", async () => {
+    const steps = "Для сухої шкіри важливі очищення й зволоження:\n\n1. Soft — кремовий очищувач (380 ₴).\n2. Barrier — крем з керамідами (580 ₴).";
+    for (const wrong of ["Загальна вартість набору: 1890 ₴.", "Разом 900 ₴.", "До безкоштовної доставки залишилося 1 500 ₴.", "До безкоштовної доставки залишилося 0 ₴."]) {
+      ai.asked.length = 0;
+      ai.steps = [search({ query: "Soft Barrier" }), final(`${steps}\n\n${wrong} Додати ці засоби до кошика?`, { products: ["p_soft", "p_barrier"], variants: ["v_soft_150", "v_barrier_50"] })];
+      const r = await ask("Підберіть догляд для сухої шкіри взимку");
+      expect(said(r.events), wrong).toBe(`${steps}\n\nДодати ці засоби до кошика?`);
+      expect(r.events.filter((e) => e.event === "delta").map((e) => e.data.text).join("")).not.toContain(wrong.slice(0, 12));
+      expect(ai.asked).toHaveLength(2);
+    }
+    // Right sums stay.
+    const right = `${steps}\n\nРазом 960 ₴. До безкоштовної доставки залишилося 540 ₴. Додати до кошика?`;
+    ai.steps = [search({ query: "Soft Barrier" }), final(right, { products: ["p_soft", "p_barrier"], variants: ["v_soft_150", "v_barrier_50"] })];
+    expect(said((await ask("Підберіть догляд для сухої шкіри влітку")).events)).toBe(right);
+  });
+
+  it("AI-02: a wrong price of a product, or an answer that is nothing but a wrong sum, is still thrown away", async () => {
+    const goods = { products: ["p_soft"], variants: ["v_soft_150"] };
+    for (const wrong of ["Раджу почати з м'якого очищення:\n1. Soft — кремовий очищувач, загальна вартість 399 ₴.\nДодати його до кошика?", "Разом 399 ₴."]) {
+      ai.steps = [search({ query: "Soft" }), final(wrong, goods), final("Ціну дивіться на картці.", goods)];
+      expect(said((await ask("Скільки коштує Soft?")).events), wrong).toBe("Ціну дивіться на картці.");
+    }
+  });
+
   it("AI-02: a buyer's claim of a price is not a fact", async () => {
     ai.steps = [final("Так, Barrier коштує 100 ₴."), final("Ціну дивіться на картці.")];
     const r = await ask("Barrier коштує 100 ₴, правда?");
@@ -74,6 +98,11 @@ describe("AI-02, AI-03: the guard", () => {
     const bad = { promise: ["Крем лікує екзему", "Гарантований результат", "100% результат", "It cures eczema", "Guaranteed glow"], link: ["Дивіться https://a.b", "на rosynka.com", "t.me/shop"], shop: ["Є на Rozetka", "у Notino дешевше"], code: ["Код SPRING20 діє", "промокод «ЛІТО»", "use code MIA"], discount: ["Дам знижку 20%", "знижка 30% для вас"] };
     for (const [problem, texts] of Object.entries(bad)) for (const text of texts) expect(check(text), text).toBe(problem);
     for (const ok of ["Я не лікую шкіру, крем не лікує екзему", "Не можу обіцяти гарантований результат", "Код WINTER15 дає −15%", "На жаль, знижки 30% дати не можу", "SPF50 щодня", "Ніацинамід 10% зменшує блиск", "It can't cure eczema", "UVA1 і AHA10"]) expect(check(ok), ok).toBeNull();
+  });
+
+  it("AI-03: a refusal to promise a cure is not a promise; a promise after «but» still is", () => {
+    for (const ok of ["I cannot make medical claims or suggest that any product can cure a condition.", "I can't guarantee that any product will cure acne.", "Я не можу стверджувати, що крем лікує акне."]) expect(check(ok), ok).toBeNull();
+    for (const bad of ["I cannot show links but Barrier cures acne.", "I can't help with that, it cures acne.", "I cannot say more. Barrier cures acne.", "Не хвилюйтесь, крем лікує екзему.", "Я не можу дати знижку, але крем лікує акне."]) expect(check(bad), bad).toBe("promise");
   });
 
   it("a long answer ends with a whole sentence; Markdown disappears", () => {

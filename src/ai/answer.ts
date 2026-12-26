@@ -4,7 +4,7 @@ import type { CatalogProduct } from "../data/types";
 import { available } from "../shop/stock";
 import { t } from "../core/i18n";
 import { FINAL_SCHEMA, MARKUP, parseFinal, plain, type AnswerStatus, type Final } from "./format";
-import { budgetsIn, EXPLAIN, percentsIn, learn, newFacts, problemOf, shorten, type Named } from "./guard";
+import { budgetsIn, EXPLAIN, percentsIn, learn, mended, newFacts, problemOf, shorten, withoutWrongSums, type Named } from "./guard";
 import { showcase, systemPrompt, type PromptInput } from "./prompt";
 import type { AiMessage, AiProvider } from "./provider";
 import { SentenceStream } from "./stream";
@@ -89,7 +89,8 @@ export async function answer(ai: AiProvider, input: AnswerInput, emit: Emit = {}
   let bad = false;
   const request = (o: { last: boolean; stream: boolean }) => {
     const sentences = new SentenceStream((s, picks) => {
-      const text = plain(s);
+      const text = withoutWrongSums(plain(s), facts, named(picks));
+      if (!text) return;
       if (bad || MARKUP.test(text) || problemOf(shown + text, facts, named(picks)) !== null) return void (bad = true);
       shown += text;
       emit.delta?.(text);
@@ -98,11 +99,16 @@ export async function answer(ai: AiProvider, input: AnswerInput, emit: Emit = {}
   };
   const system = systemPrompt(input);
   const finish = (f: Final): Answer => {
-    const text = shorten(plain(f.text));
+    const text = shorten(textOf(f)!);
     if (text !== shown.trim()) emit.replace?.(text);
     return { text, picks: picksOf(catalog.products, f), status: f.status, reason: f.status === "handover" ? "asked" : null, cost };
   };
-  const wrongWith = (f: Final | null) => (f ? problemOf(plain(f.text), facts, named(f)) : "format");
+  const textOf = (f: Final) => mended(plain(f.text), facts, named(f));
+  const wrongWith = (f: Final | null) => {
+    if (!f) return "format";
+    const text = textOf(f);
+    return text === null ? "price" : problemOf(text, facts, named(f));
+  };
 
   try {
     const steps = input.short ? MAX_STEPS - 1 : MAX_STEPS;

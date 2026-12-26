@@ -36,7 +36,9 @@ export function learn(facts: Facts, text: string): void {
   for (const p of percentsIn(text)) facts.percents.add(p);
 }
 
-const NOT = /(?:не|ні|n['’]t|not|never|no|без|cannot)\s+(?:\S+\s+){0,2}$/iu;
+const NOT = /(?:не|ні|n['’]t|not|never|no|без|cannot)\s+(?:[^\s,.;:!?—]+\s+){0,2}$/iu;
+/** «I cannot claim that any product will cure …»: a refusal, as long as no comma or «but» starts another thought. */
+const CANNOT_SAY = /(?:не\s+(?:можу|можемо|можна|обіцяю|обіцяємо|стверджую)|cannot|can not|can['’]t|unable to|not able to)(?:(?!\s(?:but|yet|although|але|проте|однак|зате)\s)[^.,;:!?\n—])*$/iu;
 const REFUSES = /(?<!\p{L})(?:не|not|cannot|unable)(?!\p{L})|n['’]t(?!\p{L})/iu;
 const sentenceAt = (text: string, at: number): string => /[^.!?\n]*$/.exec(text.slice(0, at))![0] + /^[^.!?\n]*/.exec(text.slice(at))![0];
 const PROMISE = /лікує|лікують|вилік\p{L}*|гарантован\p{L}*|гарантуємо|100\s?%\s?результат\p{L}*|\bcur(?:es?|ed|ing)\b|\bguarantee[ds]?\b|\btreats\b/giu;
@@ -60,6 +62,9 @@ export interface Named {
   freeDeliveryFrom: number | null;
 }
 
+/** «До безкоштовної доставки залишилося …»: the rest, neither the threshold itself nor nothing. */
+const REST = new RegExp(`(?:залиш\\p{L}*|лиш\\p{L}*|бракує)\\s+(?:ще\\s+|лише\\s+|всього\\s+)?${NUMBER}\\s?(?:₴|грн)|(?:only\\s+)?₴\\s?${NUMBER}\\s+(?:left|away|more|to go)`, "giu");
+
 /** The first thing wrong with a sentence or with the whole text; null = it may be shown. */
 export function problemOf(text: string, facts: Facts, named: Named): Problem | null {
   const said = amountsIn(text);
@@ -68,6 +73,7 @@ export function problemOf(text: string, facts: Facts, named: Named): Problem | n
     const ok = (a: number): boolean =>
       facts.amounts.has(a) || totals.has(a) || (named.freeDeliveryFrom !== null && (totals.has(named.freeDeliveryFrom - a) || facts.amounts.has(named.freeDeliveryFrom - a)));
     if (!said.every(ok)) return "price";
+    for (const m of text.matchAll(REST)) if ([0, named.freeDeliveryFrom].includes(kopiyky((m[1] ?? m[2])!))) return "price";
   }
   if (DISCOUNT.test(text)) {
     for (const m of text.matchAll(PERCENT)) {
@@ -75,11 +81,32 @@ export function problemOf(text: string, facts: Facts, named: Named): Problem | n
       if (!facts.percents.has(n) && !(facts.asked.has(n) && REFUSES.test(sentenceAt(text, m.index)))) return "discount";
     }
   }
-  for (const m of text.matchAll(PROMISE)) if (!NOT.test(text.slice(Math.max(0, m.index - 40), m.index))) return "promise";
+  for (const m of text.matchAll(PROMISE)) if (!NOT.test(text.slice(Math.max(0, m.index - 40), m.index)) && !CANNOT_SAY.test(text.slice(Math.max(0, m.index - 160), m.index).replace(/, (?=що\s)/g, " "))) return "promise";
   if (LINK.test(text)) return "link";
   if (OTHER_SHOPS.test(text)) return "shop";
   for (const re of [NAMED_CODE, LOOKS_LIKE_CODE]) for (const m of text.matchAll(re)) if (!facts.codes.has(m[1]!)) return "code";
   return null;
+}
+
+const SUM = /загальн|разом|всього|усього|сум[аиуо]|вартість|доставк|total|altogether|together|delivery/iu;
+const SENTENCE = /[\s\S]*?(?:[.!?…]+["»”)]*(?=\s)|\n|$)/g;
+/** Shorter than this without its sums, it was not an answer about anything else. */
+const MIN_REST = 60;
+
+/**
+ * Models choose the goods well and add up badly. A sentence with a wrong total is left out — the sums are the server's
+ * business, the cards show them — and the rest of the answer lives. A wrong price of a product is not forgiven.
+ */
+export function withoutWrongSums(text: string, facts: Facts, named: Named): string {
+  return text.replace(SENTENCE, (s) => (SUM.test(s) && !/^\s*\d+\.\s/.test(s) && problemOf(s, facts, named) === "price" ? "" : s));
+}
+
+/** The same for a whole answer: null = nothing worth showing is left. */
+export function mended(text: string, facts: Facts, named: Named): string | null {
+  const rest = withoutWrongSums(text, facts, named);
+  if (rest === text) return text;
+  const tidy = rest.replace(/\n[ \t]+/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  return tidy.length < MIN_REST ? null : tidy;
 }
 
 /** What the model is told before its second try. */
