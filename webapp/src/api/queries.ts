@@ -27,7 +27,10 @@ export const queryClient = new QueryClient({
 export const KEYS = { me: ["me"], shop: ["shop"], catalog: ["catalog"], cart: ["cart"], favorites: ["favorites"], orders: ["orders"] } as const;
 
 export const useMe = () => useQuery({ queryKey: KEYS.me, queryFn: async () => (await request<{ me: MeDto }>("GET", "/me")).me, staleTime: 5 * 60_000 });
-export const useShop = () => useQuery({ queryKey: KEYS.shop, queryFn: () => request<ShopDto>("GET", "/shop") });
+const shopQuery = { queryKey: KEYS.shop, queryFn: () => request<ShopDto>("GET", "/shop") };
+export const useShop = () => useQuery(shopQuery);
+/** Asked together with «who am I»: the first screen does not wait for one after the other. */
+export const prefetchShop = () => queryClient.prefetchQuery(shopQuery);
 
 const catalogQuery = { queryKey: KEYS.catalog, queryFn: () => request<CatalogDto>("GET", "/catalog") };
 export const useCatalog = () => useQuery(catalogQuery);

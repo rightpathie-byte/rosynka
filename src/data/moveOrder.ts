@@ -4,6 +4,7 @@ import type { Delivery, OrderStatus, PaymentMethod } from "../../shared/types";
 import { fail } from "../core/http/errors";
 import { rawBatch } from "../db/batch";
 import type { Db } from "../db/client";
+import { freePromoSql } from "../db/repos/content";
 import { newsSql, type BuyerNews } from "../db/repos/jobs";
 import { getOrder, moveOrderSql, orderMoved } from "../db/repos/orders";
 import { requestRefundSql } from "../db/repos/payments";
@@ -44,6 +45,9 @@ export async function moveOrder(db: Db, shop: Shop, order: AdminOrder, to: Order
   const refusal = checkMove(order.status, to, o.actor);
   if (refusal) fail(refusal);
   const move = stockMoveOf(order.status, to);
+  // An unpaid order has not used its code (PM-07).
+  const code = to === "cancelled" && order.status !== "pending_payment" ? order.promoCode : null;
+  const presetCode = code === null ? undefined : getPreset(shop.preset, o.now, o.tz).promos.find((p) => p.code === code)?.id;
   let current = shop;
   for (let attempt = 1; ; attempt++) {
     const preset = inPreset(current, "products") ? presetStock(getPreset(current.preset, o.now, o.tz), order.items.map((i) => i.variantId)) : null;
@@ -54,6 +58,7 @@ export async function moveOrder(db: Db, shop: Shop, order: AdminOrder, to: Order
         ...moveOrderSql(current.id, order, to, o),
         ...stock,
         ...(to === "cancelled" ? requestRefundSql(current.id, order.id, o.now) : []),
+        ...(code === null ? [] : freePromoSql(current.id, code, presetCode, order.id)),
         ...statusNewsSql(current.id, order, to, o.method ?? order.paymentMethod, o.now),
         ...(o.extra ?? []),
       ]);

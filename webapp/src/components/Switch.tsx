@@ -39,7 +39,7 @@ export function Segment<T extends string>({ value, options, onChange, label, blo
           type="button"
           role="radio"
           aria-checked={value === o.value}
-          className={`t-small h-9 rounded-sm px-3 ${block ? "min-w-0 flex-1 truncate" : ""} ${value === o.value ? "bg-accent text-on-accent" : ""}`}
+          className={`t-small h-9 rounded-sm ${block ? "min-w-0 flex-1 truncate px-1" : "px-3"} ${value === o.value ? "bg-accent text-on-accent" : ""}`}
           onClick={() => {
             if (value === o.value) return;
             haptic.select();

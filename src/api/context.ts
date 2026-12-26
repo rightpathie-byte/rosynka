@@ -1,19 +1,16 @@
 // What every /api handler gets from the auth middleware (06-architecture §7.1).
 import type { Context } from "hono";
 import type { z } from "zod";
-import type { Role } from "../../shared/types";
 import { fail, validationDetails } from "../core/http/errors";
 import type { DataSource } from "../data/source";
+import type { Visit } from "../data/tenant";
 import type { Db } from "../db/client";
-import { ensureCustomer, findCustomer } from "../db/repos/customers";
-import type { Customer, Tenant, User } from "../db/schema";
+import { ensureCustomer } from "../db/repos/customers";
+import type { Customer } from "../db/schema";
 import type { Env } from "../env";
 
-export interface ApiCtx {
-  /** From the VERIFIED initData only — never from the request body (AC-02). */
-  user: User;
-  tenant: Tenant;
-  role: Role | null;
+/** The person is from the VERIFIED initData only — never from the request body (AC-02). */
+export interface ApiCtx extends Visit {
   db: Db;
   source: DataSource;
   /** One moment for the whole request, UTC ms. */
@@ -24,11 +21,8 @@ export interface ApiCtx {
 export type AppEnv = { Bindings: Env; Variables: { ctx: ApiCtx } };
 export type Ctx = Context<AppEnv>;
 
-/** The buyer's row, or null before their first action. */
-export const customerOf = ({ db, tenant, user }: ApiCtx): Promise<Customer | null> => findCustomer(db, tenant.id, user.tgId);
-
-/** For actions: the row is made if there is none. */
-export const makeCustomer = ({ db, tenant, user, now }: ApiCtx): Promise<Customer> => ensureCustomer(db, tenant.id, user, now);
+/** For actions: the buyer's row is made if there is none. */
+export const makeCustomer = async ({ db, tenant, user, customer, now }: ApiCtx): Promise<Customer> => customer ?? ensureCustomer(db, tenant.id, user, now);
 
 /** The request body by its schema, or 422 VALIDATION with the names of the fields. */
 export async function body<S extends z.ZodType>(c: Ctx, schema: S): Promise<z.output<S>> {

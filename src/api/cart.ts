@@ -8,7 +8,7 @@ import { getOrder } from "../db/repos/orders";
 import type { Customer } from "../db/schema";
 import { normalizeCode } from "../shop/promo";
 import { available } from "../shop/stock";
-import { body, customerOf, makeCustomer, type ApiCtx, type AppEnv } from "./context";
+import { body, makeCustomer, type ApiCtx, type AppEnv } from "./context";
 
 /** Different goods in one cart: an order is one batch, and a batch has its limits. */
 const MAX_LINES = 30;
@@ -16,7 +16,7 @@ const MAX_LINES = 30;
 const read = async (ctx: ApiCtx, customer: Customer | null) => (await loadCart(ctx.db, ctx.source, ctx.tenant, customer, ctx.now)).cart;
 
 export const cartRoutes = new Hono<AppEnv>()
-  .get("/cart", async (c) => c.json({ cart: await read(c.var.ctx, await customerOf(c.var.ctx)) }))
+  .get("/cart", async (c) => c.json({ cart: await read(c.var.ctx, c.var.ctx.customer) }))
 
   .put("/cart/items/:variantId", async (c) => {
     const ctx = c.var.ctx;
@@ -57,7 +57,7 @@ export const cartRoutes = new Hono<AppEnv>()
 
   .delete("/cart/promo", async (c) => {
     const ctx = c.var.ctx;
-    const customer = await customerOf(ctx);
+    const customer = ctx.customer;
     if (customer) await setCartPromo(ctx.db, ctx.tenant.id, customer.id, null, ctx.now);
     return c.json({ cart: await read(ctx, customer) });
   })
@@ -65,7 +65,7 @@ export const cartRoutes = new Hono<AppEnv>()
   .post("/cart/reorder/:orderId", async (c) => {
     const ctx = c.var.ctx;
     const { db, tenant, source, now } = ctx;
-    const customer = await customerOf(ctx);
+    const customer = ctx.customer;
     const order = await getOrder(db, tenant.id, c.req.param("orderId"));
     // Somebody else's order is the same as none (AC-07).
     if (!customer || order?.customerId !== customer.id) return fail("NOT_FOUND");

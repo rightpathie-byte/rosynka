@@ -39,6 +39,19 @@ export function usePromoSql(tenantId: string, code: string, promoId: string, cus
   ];
 }
 
+/**
+ * The order was cancelled: its code is the buyer's again. `presetPromoId` — the code's id while the demo's codes are not
+ * in D1. The first statement reads the use that the second one removes.
+ */
+export function freePromoSql(tenantId: string, code: string, presetPromoId: string | undefined, orderId: string): SQL[] {
+  return [
+    sql`update promo_codes set used_count = used_count - 1 where tenant_id = ${tenantId} and code = ${code} and used_count > 0
+      and exists (select 1 from promo_uses u where u.promo_id = promo_codes.id and u.order_id = ${orderId})`,
+    sql`delete from promo_uses where order_id = ${orderId} and tenant_id = ${tenantId}
+      and promo_id in (select id from promo_codes where tenant_id = ${tenantId} and code = ${code} union all select ${presetPromoId ?? ""})`,
+  ];
+}
+
 /** Orders taken with each code: how many and for how much (A-04). */
 export async function promoSums(db: Db, tenantId: string): Promise<Map<string, number>> {
   const rows = await db

@@ -12,13 +12,13 @@ import type { Db } from "../db/client";
 import type { Env } from "../env";
 import { customerOrders, getOrder, orderHistory } from "../db/repos/orders";
 import { paymentsOf } from "../db/repos/payments";
-import { afterwards, customerOf, type AppEnv, type Ctx } from "./context";
+import { afterwards, type AppEnv, type Ctx } from "./context";
 import { orderDto } from "./dto";
 
 /** Somebody else's order is the same as none (AC-07). */
 async function ownOrder(c: Ctx): Promise<AdminOrder> {
-  const { db, tenant } = c.var.ctx;
-  const [customer, order] = await Promise.all([customerOf(c.var.ctx), getOrder(db, tenant.id, c.req.param("id") ?? "")]);
+  const { db, tenant, customer } = c.var.ctx;
+  const order = await getOrder(db, tenant.id, c.req.param("id") ?? "");
   return customer && order?.customerId === customer.id ? order : fail("NOT_FOUND");
 }
 
@@ -37,8 +37,7 @@ export const finishCancelled = (env: Env, db: Db, order: AdminOrder, now: number
 
 export const orderRoutes = new Hono<AppEnv>()
   .get("/orders", async (c) => {
-    const { db, tenant } = c.var.ctx;
-    const customer = await customerOf(c.var.ctx);
+    const { db, tenant, customer } = c.var.ctx;
     return c.json({ orders: customer ? (await customerOrders(db, tenant.id, customer.id)).map(orderDto) : [] });
   })
   .get("/orders/:id", async (c) => c.json({ order: await details(c, await ownOrder(c)) }))
@@ -61,10 +60,10 @@ export const orderRoutes = new Hono<AppEnv>()
     return c.json({ payment: state });
   })
   .post("/orders/:id/to-cart", async (c) => {
-    const { db, tenant, user, now, source } = c.var.ctx;
+    const { db, tenant, user, customer, now, source } = c.var.ctx;
     const deps = payDeps(c.env, db, now);
     const { order, open } = await backToCart(deps, tenant, await ownOrder(c), user.tgId);
-    const [dto, { cart }] = await Promise.all([details(c, order), customerOf(c.var.ctx).then((customer) => loadCart(db, source, tenant, customer, now))]);
+    const [dto, { cart }] = await Promise.all([details(c, order), loadCart(db, source, tenant, customer, now)]);
     await afterwards(
       c,
       closeInvoices(deps, open)

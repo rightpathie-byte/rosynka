@@ -22,7 +22,7 @@ import { createTestDb } from "./helpers/d1";
 import { buy, NOW, preset, visit } from "./helpers/shop";
 
 /** They find the shop of a request, or work with a person across shops. */
-const WITHOUT_TENANT = ["findDemoTenant", "findProductionTenant", "getUser", "insertUser", "refreshUser", "setUser", "stockFailure", "cursorOf", "cartChanged", "orderMoved", "paymentMoved",
+const WITHOUT_TENANT = ["enterDemo", "enterProduction", "findProductionTenant", "getUser", "insertUser", "refreshUser", "setUser", "stockFailure", "cursorOf", "cartChanged", "orderMoved", "paymentMoved",
   // The webhook and the cron work for all shops at once.
   "unpaidOrders", "findPaymentByInvoice", "rememberEvent", "forgetEvent", "staleInvoices", "openRefunds", "dueMessages", "messageData", "claimJob", "putBack",
   // The address of a picture has no shop in it (AC-10).

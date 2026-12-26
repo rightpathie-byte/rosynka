@@ -242,14 +242,14 @@ function Gallery({ product: p, category, faded, box, sale }: { product: ProductD
         <Heart size={22} strokeWidth={1.75} fill={on ? "currentColor" : "none"} aria-hidden="true" />
       </button>
       {images.length > 1 && (
-        <div className="absolute inset-x-0 bottom-2 flex justify-center">
+        <div className="absolute inset-x-0 bottom-0.5 flex justify-center">
           {images.map((src, i) => (
             <button
               key={src ?? i}
               type="button"
               aria-label={t("product.photo", { n: i + 1 })}
               aria-current={i === at}
-              className="flex h-8 items-center px-1"
+              className="flex h-11 items-center px-2"
               onClick={() => box.current?.scrollTo({ left: i * box.current.clientWidth, behavior: calm() ? "auto" : "smooth" })}
             >
               <span className={`h-1.5 rounded-full ${i === at ? "w-[18px] bg-accent" : "w-1.5 bg-border"}`} />

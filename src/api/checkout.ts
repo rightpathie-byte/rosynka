@@ -6,14 +6,14 @@ import { assertBuyable, checkout, hashOf } from "../data/checkout";
 import { tellAbout } from "../bot/notify";
 import { openInvoice, payDeps } from "../data/payments";
 import { deliveryEta } from "../shop/eta";
-import { afterwards, body, customerOf, makeCustomer, type AppEnv } from "./context";
+import { afterwards, body, makeCustomer, type AppEnv } from "./context";
 import { orderDto } from "./dto";
 
 export const checkoutRoutes = new Hono<AppEnv>()
   .post("/checkout/quote", async (c) => {
     const ctx = c.var.ctx;
     const { delivery } = await body(c, quoteSchema);
-    const customer = await customerOf(ctx);
+    const { customer } = ctx;
     const { cart } = await loadCart(ctx.db, ctx.source, ctx.tenant, customer, ctx.now, delivery);
     assertBuyable(cart);
     return c.json({

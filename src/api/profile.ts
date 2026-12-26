@@ -9,27 +9,25 @@ import { resetDemo } from "../data/tenant";
 import { countDemoChanges } from "../db/repos/demo";
 import { cartCount } from "../db/repos/carts";
 import { setCustomer } from "../db/repos/customers";
-import { memberRole, setDemoView } from "../db/repos/tenants";
+import { setDemoView } from "../db/repos/tenants";
 import { setUser } from "../db/repos/users";
-import { body, customerOf, makeCustomer, type AppEnv, type Ctx } from "./context";
+import { body, makeCustomer, type AppEnv, type Ctx } from "./context";
 import { developerOf } from "../env";
 
 async function me(c: Ctx): Promise<MeDto> {
-  const { db, tenant, user, role } = c.var.ctx;
-  const customer = await customerOf(c.var.ctx);
-  const [count, member] = await Promise.all([customer ? cartCount(db, tenant.id, customer.id) : 0, role ?? memberRole(db, tenant.id, user.tgId)]);
+  const { db, tenant, user, role, member, customer } = c.var.ctx;
   return {
     firstName: user.firstName,
     lang: user.lang,
     mode: tenant.mode,
     role,
-    staff: member !== null,
+    staff: (role ?? member) !== null,
     demoView: tenant.mode === "demo" ? tenant.demoView : null,
     shopName: tenant.name,
     onboarded: user.onboarded,
     newsOptIn: customer?.newsOptIn ?? false,
     cartRemindOptIn: customer?.cartRemindOptIn ?? true,
-    cartCount: count,
+    cartCount: customer ? await cartCount(db, tenant.id, customer.id) : 0,
     demoDay: tenant.demoDay,
     developer: developerOf(c.env),
   };
@@ -38,12 +36,12 @@ async function me(c: Ctx): Promise<MeDto> {
 export const profileRoutes = new Hono<AppEnv>()
   // The demo's role switch (F-A1). In a real shop there is no such address (AC-11).
   .post("/demo/view", async (c) => {
-    const { db, tenant, user } = c.var.ctx;
+    const { db, tenant, user, member } = c.var.ctx;
     if (tenant.mode !== "demo") fail("NOT_FOUND");
     const { view } = await body(c, demoViewSchema);
     if (view !== tenant.demoView) await setDemoView(db, tenant.id, view);
     const now = { ...tenant, demoView: view };
-    c.set("ctx", { ...c.var.ctx, tenant: now, role: effectiveRole(now, await memberRole(db, tenant.id, user.tgId), user.tgId, c.env.INITIAL_OWNER_IDS) });
+    c.set("ctx", { ...c.var.ctx, tenant: now, role: effectiveRole(now, member, user.tgId, c.env.INITIAL_OWNER_IDS) });
     return c.json({ me: await me(c) });
   })
   // «Скинути демо» (F-D3).
@@ -56,9 +54,8 @@ export const profileRoutes = new Hono<AppEnv>()
   })
   // The cart reminder at once: a visitor does not wait for two hours (F-D3).
   .post("/demo/cart-reminder", async (c) => {
-    const { db, tenant, user, now } = c.var.ctx;
+    const { db, tenant, user, customer, now } = c.var.ctx;
     if (tenant.mode !== "demo") fail("NOT_FOUND");
-    const customer = await customerOf(c.var.ctx);
     const r = customer && (await remindOf(c.env, db, tenant, customer, user.lang, now));
     return c.json({ result: !r ? "empty" : r.ok ? "sent" : "failed" });
   })
@@ -68,7 +65,11 @@ export const profileRoutes = new Hono<AppEnv>()
     const { newsOptIn, cartRemindOptIn, ...own } = await body(c, patchMeSchema);
     if (Object.keys(own).length > 0) await setUser(db, user.tgId, own);
     const asBuyer = { ...(newsOptIn !== undefined && { newsOptIn }), ...(cartRemindOptIn !== undefined && { cartRemindOptIn }) };
-    if (Object.keys(asBuyer).length > 0) await setCustomer(db, tenant.id, (await makeCustomer(c.var.ctx)).id, asBuyer);
-    c.set("ctx", { ...c.var.ctx, user: { ...user, ...own } });
+    let { customer } = c.var.ctx;
+    if (Object.keys(asBuyer).length > 0) {
+      customer = { ...(await makeCustomer(c.var.ctx)), ...asBuyer };
+      await setCustomer(db, tenant.id, customer.id, asBuyer);
+    }
+    c.set("ctx", { ...c.var.ctx, user: { ...user, ...own }, customer });
     return c.json({ me: await me(c) });
   });

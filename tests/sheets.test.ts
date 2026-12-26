@@ -114,7 +114,7 @@ describe("A-09: the spreadsheet", () => {
       const { db } = api.t;
       const tenant = (await getTenant(db, shopId))!;
       const user = one(api, "select * from users");
-      return buy(db, { tenant, user: { ...user, tgId: user.tg_id, firstName: user.first_name }, role: "owner" }, "v_calm_150", 1);
+      return buy(db, { tenant, user: { ...user, tgId: user.tg_id, firstName: user.first_name }, role: "owner", member: "owner", customer: null }, "v_calm_150", 1);
     };
     const move = async (id: string, to: "confirmed" | "shipped", now: number) => {
       const { db } = api.t;
@@ -208,7 +208,7 @@ describe("A-09: the spreadsheet", () => {
     expect((await olena("DELETE", "/admin/sheets")).status).toBe(403);
     const tenant = (await getTenant(api.t.db, one(api, "select id from tenants").id))!;
     const user = one(api, "select * from users");
-    const o = await buy(api.t.db, { tenant, user: { ...user, tgId: user.tg_id, firstName: user.first_name }, role: "owner" }, "v_calm_150", 1);
+    const o = await buy(api.t.db, { tenant, user: { ...user, tgId: user.tg_id, firstName: user.first_name }, role: "owner", member: "owner", customer: null }, "v_calm_150", 1);
     await moveOrder(api.t.db, tenant, (await getOrder(api.t.db, tenant.id, o.id))!, "confirmed", { actor: "staff", byTgId: OLENA.id, now: NOW, tz: TZ });
     await runScheduled(api.env, NOW);
     const [, row] = google.files.get(FILE)!.get(SHEET_TAB)!;

@@ -215,6 +215,26 @@ describe("checkout", () => {
     await put(olena, "v_calm_150", 1);
     expect((await olena("PUT", "/cart/promo", { code: "WELCOME10" })).body.error.details.reason).toBe("already_used");
   });
+
+  for (const copied of [false, true]) {
+    it(`PM-10: a cancelled order gives its code back (${copied ? "D1" : "preset"})`, async () => {
+      await put(olena, "v_calm_150", 1);
+      if (copied) await inD1("select 1");
+      const used = () => (api.t.sqlite.prepare("select used_count as n from promo_codes where code = 'WELCOME10'").get() as { n: number } | undefined)?.n;
+      await olena("PUT", "/cart/promo", { code: "WELCOME10" });
+      const first = (await olena("POST", "/checkout", bodyOf(await quote(olena)))).body.order;
+      expect([used(), count("promo_uses")]).toEqual([copied ? 1 : undefined, 1]);
+      await olena("POST", `/orders/${first.id}/cancel`);
+      expect([used(), count("promo_uses")]).toEqual([copied ? 0 : undefined, 0]);
+      await put(olena, "v_calm_150", 1);
+      expect((await olena("PUT", "/cart/promo", { code: "WELCOME10" })).status).toBe(200);
+      const second = (await olena("POST", "/checkout", bodyOf(await quote(olena)))).body.order;
+      expect(second.discount).toBe(3_400);
+      // The first order, cancelled once more, does not free the code of the second one.
+      await olena("POST", `/orders/${first.id}/cancel`);
+      expect(count("promo_uses")).toBe(1);
+    });
+  }
 });
 
 describe("stock and orders", () => {

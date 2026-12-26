@@ -1,5 +1,5 @@
 // The buyer's cart (B-07): one per buyer. Prices and stock are not stored — they are read when the cart is shown.
-import { and, asc, eq, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { MAX_QTY } from "../../../shared/constants";
 import { newId } from "../../core/ids";
 import { rawBatch } from "../batch";
@@ -11,11 +11,18 @@ export interface CartWithItems extends Cart {
   items: CartItem[];
 }
 
+/** One batch: one trip, and the lines are those of this very state of the cart (checkout relies on its updatedAt). */
 export async function getCart(db: Db, tenantId: string, customerId: string): Promise<CartWithItems | null> {
-  const cart = await db.select().from(carts).where(and(eq(carts.tenantId, tenantId), eq(carts.customerId, customerId))).get();
-  if (!cart) return null;
-  const items = await db.select().from(cartItems).where(and(eq(cartItems.tenantId, tenantId), eq(cartItems.cartId, cart.id))).orderBy(asc(cartItems.addedAt), asc(cartItems.variantId));
-  return { ...cart, items };
+  const mine = and(eq(carts.tenantId, tenantId), eq(carts.customerId, customerId));
+  const [[cart], items] = await db.batch([
+    db.select().from(carts).where(mine),
+    db
+      .select()
+      .from(cartItems)
+      .where(and(eq(cartItems.tenantId, tenantId), inArray(cartItems.cartId, db.select({ id: carts.id }).from(carts).where(mine))))
+      .orderBy(asc(cartItems.addedAt), asc(cartItems.variantId)),
+  ]);
+  return cart ? { ...cart, items } : null;
 }
 
 /** The cart made or marked as changed: the 2 hours before a reminder start again. */

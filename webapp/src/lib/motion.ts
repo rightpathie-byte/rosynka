@@ -5,6 +5,19 @@ export const isWeakPhone = /Telegram-Android\/[^)]*\bLOW\b/i.test(navigator.user
 
 export const calm = (): boolean => isWeakPhone || reduced.matches;
 
+let ready = false;
+/** For <LazyMotion>. */
+export const loadAnimations = () =>
+  import("./animations").then(({ domDrag }) => {
+    ready = true;
+    return domDrag;
+  });
+/**
+ * Where an appearing element starts from. Until the engine is here it is simply in its place: without the engine
+ * nothing would bring it there.
+ */
+export const from = <T,>(start: T): T | false => ready && start;
+
 /** The catalog photo flies along an arc to the cart in the navigation (or down to the button), 350 ms. */
 export function flyToCart(from: Element | null): void {
   if (!from || calm()) return;

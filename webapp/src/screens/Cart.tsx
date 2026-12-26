@@ -1,5 +1,6 @@
 // S-CART (B-07).
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
 import { useState } from "react";
 import type { CartDto, CartLineDto, CategoryDto, PromoProblem } from "../../../shared/types";
 import { cartBusy, flushCart, putCart, setQty, useCart } from "../api/cart";
@@ -90,9 +91,9 @@ function Filled({ cart, categories, freeFrom }: { cart: CartDto; categories: Cat
         <ul className="flex flex-col">
           <AnimatePresence initial={false}>
             {cart.items.map((i) => (
-              <motion.li key={i.variantId} exit={calm() ? { opacity: 0 } : { height: 0, opacity: 0 }} transition={{ duration: calm() ? 0 : 0.2 }} className="overflow-hidden">
+              <m.li key={i.variantId} exit={calm() ? { opacity: 0 } : { height: 0, opacity: 0 }} transition={{ duration: calm() ? 0 : 0.2 }} className="overflow-hidden">
                 <Line line={i} categories={categories} onRemove={() => remove(i)} />
-              </motion.li>
+              </m.li>
             ))}
           </AnimatePresence>
         </ul>
@@ -127,8 +128,8 @@ function Line({ line: i, categories, onRemove }: { line: CartLineDto; categories
         {gone ? (
           <p className="t-small line-clamp-2 text-text-2">{name}</p>
         ) : (
-          <button type="button" className="t-small line-clamp-2 text-left" onClick={() => go(`/product/${i.productId}`)}>
-            {name}
+          <button type="button" className="t-small -my-2 py-2 text-left" onClick={() => go(`/product/${i.productId}`)}>
+            <span className="line-clamp-2">{name}</span>
           </button>
         )}
         <p className="t-caption text-text-2">{local(i, "label", t.lang)}</p>

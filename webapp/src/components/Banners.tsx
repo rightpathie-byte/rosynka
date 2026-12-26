@@ -46,9 +46,9 @@ export function Banners({ banners }: { banners: readonly BannerDto[] }) {
         ))}
       </div>
       {banners.length > 1 && (
-        <div className="mt-1 flex justify-center">
+        <div className="-mt-1.5 -mb-2.5 flex justify-center">
           {banners.map((b, i) => (
-            <button key={b.id} type="button" aria-label={local(b, "title", t.lang)} aria-current={i === at} onClick={() => show(i)} className="flex h-6 items-center px-1">
+            <button key={b.id} type="button" aria-label={local(b, "title", t.lang)} aria-current={i === at} onClick={() => show(i)} className="flex h-11 items-center px-2">
               <span className={`h-1.5 rounded-full ${i === at ? "w-[18px] bg-accent" : "w-1.5 bg-border"}`} />
             </button>
           ))}

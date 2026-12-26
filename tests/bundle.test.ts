@@ -13,7 +13,7 @@ function firstDownload(entry: string): Map<string, string> {
     if (!file || files.has(file)) return;
     const text = readFileSync(file, "utf8");
     files.set(file, text);
-    for (const m of text.matchAll(/^(?:import|export)(?! type)[^;]*?["'](\.[^"']+)["']/gm)) visit(join(dirname(file), m[1]!));
+    for (const m of text.matchAll(/^(?:import|export)(?! type)[^;=]*?["'](\.[^"']+)["']/gm)) visit(join(dirname(file), m[1]!));
   };
   visit(entry);
   return files;
@@ -32,6 +32,12 @@ describe("first download", () => {
     const missing: string[] = [];
     for (const [file, code] of files) for (const m of code.matchAll(/["']((?:adm)\.[\w.]+)["']/g)) if (!(m[1]! in uk)) missing.push(`${file}: ${m[1]}`);
     expect(missing).toEqual([]);
+  });
+
+  it("has no animation engine: only <LazyMotion> and the light parts", () => {
+    const heavy = [...files].filter(([, code]) => /import \{[^}]*\b(?:motion|dom[A-Z]\w+)\b[^}]*\} from "motion\/react"/.test(code));
+    expect(heavy.map(([file]) => file)).toEqual([]);
+    expect([...files.keys()].some((file) => file.replaceAll("\\", "/").endsWith("webapp/src/lib/animations.ts"))).toBe(false);
   });
 
   it("no text is in both files", () => {

@@ -3,7 +3,7 @@
 import { and, eq, lt, sql, type SQL } from "drizzle-orm";
 import type { DemoView, Lang, Role, ShopSettings } from "../../../shared/types";
 import type { Db } from "../client";
-import { memberships, tenants, users, type Tenant } from "../schema";
+import { customers, memberships, tenants, users, type Customer, type Tenant } from "../schema";
 
 /** last_active_at and last_seen_at are refreshed at most this often: every write costs D1 rows (§5). */
 export const TOUCH_INTERVAL_MS = 60 * 60 * 1000;
@@ -12,9 +12,31 @@ export async function getTenant(db: Db, tenantId: string): Promise<Tenant | null
   return (await db.select().from(tenants).where(eq(tenants.id, tenantId)).get()) ?? null;
 }
 
+/** A shop and who the person is in it. */
+export interface Entry {
+  tenant: Tenant;
+  /** In the team; null = not in it. */
+  member: Role | null;
+  /** Their row as a buyer; null before their first action. */
+  customer: Customer | null;
+}
+
+/** All of it in one trip to the database: every request starts here. */
+const entry = (db: Db, tgId: number) =>
+  db
+    .select({ tenant: tenants, member: memberships.role, customer: customers })
+    .from(tenants)
+    .leftJoin(memberships, and(eq(memberships.tenantId, tenants.id), eq(memberships.tgId, tgId)))
+    .leftJoin(customers, and(eq(customers.tenantId, tenants.id), eq(customers.tgId, tgId)));
+
 /** Demo: the visitor's own sandbox. */
-export async function findDemoTenant(db: Db, ownerTgId: number): Promise<Tenant | null> {
-  return (await db.select().from(tenants).where(and(eq(tenants.ownerTgId, ownerTgId), eq(tenants.mode, "demo"))).get()) ?? null;
+export async function enterDemo(db: Db, tgId: number): Promise<Entry | null> {
+  return (await entry(db, tgId).where(and(eq(tenants.ownerTgId, tgId), eq(tenants.mode, "demo"))).get()) ?? null;
+}
+
+/** Production: the one shop, for this person. */
+export async function enterProduction(db: Db, tgId: number): Promise<Entry | null> {
+  return (await entry(db, tgId).where(eq(tenants.mode, "production")).limit(1).get()) ?? null;
 }
 
 /** Production: the one shop of this deployment. */

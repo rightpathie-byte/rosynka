@@ -1,5 +1,6 @@
 // App shell: who has come, onboarding, the routes (05-design §5) and what lies above every screen.
 import { QueryClientProvider } from "@tanstack/react-query";
+import { LazyMotion } from "motion/react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Redirect, Route, Router, Switch } from "wouter";
 import { useHashLocation } from "wouter/use-hash-location";
@@ -11,6 +12,7 @@ import { OfflineBanner } from "./components/OfflineBanner";
 import { Bone, Empty, Failed, GridSkeleton, Late } from "./components/States";
 import { TabBar } from "./components/TabBar";
 import { Toast } from "./components/Toast";
+import { loadAnimations } from "./lib/motion";
 import { closeApp, openTelegramLink, tg } from "./lib/telegram";
 import { Cart } from "./screens/Cart";
 import { Catalog } from "./screens/Catalog";
@@ -32,10 +34,12 @@ import { setLang, useT } from "./texts";
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <Gate />
-      <OfflineBanner />
-      <Dialog />
-      <Toast />
+      <LazyMotion features={loadAnimations} strict>
+        <Gate />
+        <OfflineBanner />
+        <Dialog />
+        <Toast />
+      </LazyMotion>
     </QueryClientProvider>
   );
 }

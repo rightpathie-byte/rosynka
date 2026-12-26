@@ -8,7 +8,7 @@ import { rateLimit } from "../core/http/rateLimit";
 import { logError } from "../core/log";
 import { MINUTE_MS } from "../core/time";
 import { addMessages, findDialog, openDialog, readMessages, type AiMessageRow } from "../db/repos/mia";
-import { afterwards, body, customerOf, makeCustomer, type ApiCtx, type AppEnv, type Ctx } from "./context";
+import { afterwards, body, makeCustomer, type ApiCtx, type AppEnv, type Ctx } from "./context";
 import { cardDto } from "./dto";
 
 const HISTORY = 50;
@@ -29,8 +29,7 @@ const teamCtx = (c: Ctx): TeamCtx => ({ env: c.env, ...c.var.ctx });
 export const aiRoutes = new Hono<AppEnv>()
   .get("/ai/dialog", async (c) => {
     const ctx = c.var.ctx;
-    const { db, tenant } = ctx;
-    const customer = await customerOf(ctx);
+    const { db, tenant, customer } = ctx;
     const [dialog, left] = await Promise.all([customer && findDialog(db, tenant.id, customer.id), questionsLeft(ctx, customer)]);
     const messages = dialog ? (await readMessages(db, tenant.id, dialog.id, HISTORY)).map(messageDto) : [];
     return c.json({ status: dialog?.status ?? "ai", messages, products: await cards(ctx, messages.flatMap((m) => m.picks)), left } satisfies MiaDialogDto);

@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import "./index.css";
 import { App } from "./App";
 import { request } from "./api/client";
+import { prefetchShop } from "./api/queries";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { watchKeyboard } from "./lib/keyboard";
 import { routeFromHash, routeFromStart } from "./lib/launch";
@@ -17,6 +18,7 @@ history.replaceState(null, "", `${location.pathname}#${routeFromStart(startParam
 document.documentElement.lang = getLang();
 initTelegram(applyTelegramTheme);
 watchKeyboard();
+void prefetchShop();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

@@ -1,10 +1,11 @@
 // Bottom sheet (05-design §4): rises in 280 ms; a tap outside, Escape or the handle dragged down closes it.
 // Only the handle drags: a draggable body would block scrolling of long content.
-import { AnimatePresence, motion, useDragControls } from "motion/react";
+import { AnimatePresence, useDragControls } from "motion/react";
+import * as m from "motion/react-m";
 import { useEffect, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useLayer } from "../lib/layers";
-import { calm } from "../lib/motion";
+import { calm, from } from "../lib/motion";
 
 interface Props {
   open: boolean;
@@ -36,13 +37,13 @@ export function BottomSheet({ open, onClose, title, footer, children }: Props) {
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-40">
-          <motion.div className="absolute inset-0 bg-overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration }} onClick={onClose} />
-          <motion.div
+          <m.div className="absolute inset-0 bg-overlay" initial={from({ opacity: 0 })} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration }} onClick={onClose} />
+          <m.div
             role="dialog"
             aria-modal="true"
             aria-label={title}
             className="absolute inset-x-0 bottom-0 flex max-h-[88vh] flex-col rounded-t-xl bg-surface shadow-[var(--shadow-sheet)]"
-            initial={away}
+            initial={from(away)}
             animate={still ? { opacity: 1 } : { y: 0 }}
             exit={away}
             transition={{ duration, ease: [0.2, 0.8, 0.2, 1] }}
@@ -61,7 +62,7 @@ export function BottomSheet({ open, onClose, title, footer, children }: Props) {
               {children}
             </div>
             <div className="shrink-0 px-5 pt-2 pb-[calc(16px+var(--safe-bottom))]">{footer}</div>
-          </motion.div>
+          </m.div>
         </div>
       )}
     </AnimatePresence>,

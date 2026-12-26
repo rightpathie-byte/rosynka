@@ -1,7 +1,8 @@
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
 import { Check, CircleAlert } from "lucide-react";
 import { createPortal } from "react-dom";
-import { calm } from "../lib/motion";
+import { calm, from } from "../lib/motion";
 import { hideToast, toastStore } from "../lib/toast";
 
 /** Above the tabs and the main button (05-design §4). */
@@ -11,9 +12,9 @@ export function Toast() {
     <div className="pointer-events-none fixed inset-x-0 bottom-[calc(76px+var(--dock,0px)+var(--safe-bottom))] z-50 flex justify-center px-4" aria-live="polite">
       <AnimatePresence mode="wait">
         {toast && (
-          <motion.div
+          <m.div
             key={toast.id}
-            initial={calm() ? { opacity: 0 } : { opacity: 0, y: 12 }}
+            initial={from(calm() ? { opacity: 0 } : { opacity: 0, y: 12 })}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
@@ -34,7 +35,7 @@ export function Toast() {
                 {toast.action.label}
               </button>
             )}
-          </motion.div>
+          </m.div>
         )}
       </AnimatePresence>
     </div>,
