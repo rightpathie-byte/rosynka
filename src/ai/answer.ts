@@ -4,8 +4,9 @@ import type { CatalogProduct } from "../data/types";
 import { available } from "../shop/stock";
 import { t } from "../core/i18n";
 import { FINAL_SCHEMA, MARKUP, parseFinal, plain, type AnswerStatus, type Final } from "./format";
-import { budgetsIn, EXPLAIN, percentsIn, learn, mended, newFacts, problemOf, shorten, withoutWrongSums, type Named } from "./guard";
+import { budgetsIn, deniesGoods, EXPLAIN, percentsIn, learn, mended, newFacts, problemOf, shorten, withoutWrongSums, type Named } from "./guard";
 import { forModel, type Said } from "./history";
+import { articlesFor, asArticle } from "./knowledge";
 import { showcase, systemPrompt, type PromptInput } from "./prompt";
 import type { AiMessage, AiProvider } from "./provider";
 import { SentenceStream } from "./stream";
@@ -17,13 +18,17 @@ const MAX_TOKENS = 900;
 const next = (last: boolean): string => `[${last ? "There are no more tools: reply" : "If this is enough, reply"} now with ONLY the JSON object from OUTPUT, starting with {. No plain text.]`;
 /** In a talk open models answer from what was said before, prices included, and forget to look into the catalog. */
 const REMINDER = "[Reminder, not from the customer: to name a product, a price or a rule of the shop, call a tool first. Do not take them from the messages above.]";
+/** Articles that come along with the question (§3.4). */
+const ARTICLES = 2;
+const ARTICLES_SHORT = 1;
 /** Cards under the server's own words. */
 const FOUND_PICKS = 3;
 /** Cards under one answer. */
 export const MAX_PICKS = 6;
 
+const TO_DOCTOR = /дерматолог|лікар|doctor|dermatologist|physician/i;
 /** Mistakes of an answer without facts; a promise or a link is not cured by the catalog. */
-const LOOK_UP: readonly string[] = ["price", "product", "discount", "format"];
+const LOOK_UP: readonly string[] = ["price", "product", "absent", "discount", "format"];
 
 export interface AnswerInput extends PromptInput, Pick<ToolContext, "product" | "lastOrder"> {
   /** Earlier messages, the oldest first. */
@@ -97,7 +102,12 @@ export async function answer(ai: AiProvider, input: AnswerInput, emit: Emit = {}
 
   const messages: AiMessage[] = [...forModel(input.history)];
   const talk = messages.length > 0;
-  messages.push({ role: "user", text: talk ? `${input.question}\n\n${REMINDER}` : input.question });
+  // The shop's guide to the subject is found here, without a step of the model: it answers deeper, sooner and cheaper.
+  const before = [...input.history].reverse().find((m) => m.role === "user")?.text;
+  const guide = articlesFor(input.kb, lang, { text: input.question, before, max: input.short ? ARTICLES_SHORT : ARTICLES }).map((a) => asArticle(a, lang));
+  const knowledge = guide.length > 0 ? `<knowledge>${JSON.stringify(guide).replaceAll("<", "‹")}</knowledge>` : "";
+  learn(facts, knowledge);
+  messages.push({ role: "user", text: [input.question, knowledge, talk ? REMINDER : ""].filter(Boolean).join("\n\n") });
   let cost = 0;
   let shown = "";
   let bad = false;
@@ -106,7 +116,7 @@ export async function answer(ai: AiProvider, input: AnswerInput, emit: Emit = {}
     const sentences = new SentenceStream((s, picks) => {
       const text = withoutWrongSums(plain(s), facts, named(picks));
       if (!text) return;
-      if (bad || invents(picks) || MARKUP.test(text) || problemOf(shown + text, facts, named(picks)) !== null) return void (bad = true);
+      if (bad || invents(picks) || (blind && deniesGoods(text)) || MARKUP.test(text) || problemOf(shown + text, facts, named(picks)) !== null) return void (bad = true);
       shown += text;
       emit.delta?.(text);
     });
@@ -116,7 +126,9 @@ export async function answer(ai: AiProvider, input: AnswerInput, emit: Emit = {}
   const finish = (f: Final): Answer => {
     const text = shorten(textOf(f)!);
     if (text !== shown.trim()) emit.replace?.(text);
-    return { text, picks: picksOf(catalog.products, f), status: f.status, reason: f.status === "handover" ? "asked" : null, cost };
+    // «See a dermatologist» is an answer: a manager is not a doctor, and a call would hide these words from the buyer.
+    const status = f.status === "handover" && TO_DOCTOR.test(text) ? "answered" : f.status;
+    return { text, picks: picksOf(catalog.products, f), status, reason: status === "handover" ? "asked" : null, cost };
   };
   /** The words did not come out. If the search did, what it has found is what the buyer asked for. */
   const safe = (wrong: string): Answer => {
@@ -127,6 +139,7 @@ export async function answer(ai: AiProvider, input: AnswerInput, emit: Emit = {}
   const wrongWith = (f: Final | null) => {
     if (!f) return "format";
     if (invents(f)) return "product";
+    if (blind && deniesGoods(f.text)) return "absent";
     const text = textOf(f);
     return text === null ? "price" : problemOf(text, facts, named(f));
   };

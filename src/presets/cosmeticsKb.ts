@@ -1,9 +1,8 @@
 // Mia's knowledge base of the demo shop (07-ai §8.2; returns — 08-payments §12, word for word).
 import type { KbArticle } from "../data/types";
+import { CARE, type Article } from "./cosmeticsCare";
 
-type Text = Pick<KbArticle, "section" | "titleUk" | "titleEn" | "bodyUk" | "bodyEn">;
-
-const ARTICLES: readonly Text[] = [
+const ARTICLES: readonly Article[] = [
   {
     section: "delivery",
     titleUk: "Нова пошта",
@@ -90,4 +89,4 @@ const ARTICLES: readonly Text[] = [
   },
 ];
 
-export const kb = (now: number): KbArticle[] => ARTICLES.map((a, i) => ({ ...a, id: `kb_${i + 1}`, visible: true, updatedAt: now, version: 1 }));
+export const kb = (now: number): KbArticle[] => [...ARTICLES, ...CARE].map((a, i) => ({ ...a, id: `kb_${i + 1}`, visible: true, updatedAt: now, version: 1 }));

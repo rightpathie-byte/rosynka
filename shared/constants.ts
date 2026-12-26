@@ -134,7 +134,7 @@ export type MediaWidth = (typeof MEDIA_WIDTHS)[number];
 
 /** A question to Mia; a longer one is cut (07-ai §4.1). */
 export const MAX_QUESTION = 1000;
-export const MAX_ANSWER = 900;
+export const MAX_ANSWER = 1200;
 /** Knowledge base: articles and the length of one (F-A6). */
 export const MAX_KB = 60;
 export const MAX_KB_TEXT = 2000;

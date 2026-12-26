@@ -7,6 +7,7 @@ import { buildIndex, normalize, search } from "../shop/search";
 import { available } from "../shop/stock";
 import type { Tenant } from "../db/schema";
 import { learn, type Facts } from "./guard";
+import { articlesFor, asArticle } from "./knowledge";
 import type { ToolCall, ToolSpec } from "./provider";
 
 export const HANDOVER_REASONS = ["asked", "unknown", "complaint", "order_issue"] as const;
@@ -31,8 +32,8 @@ export const TOOLS: readonly ToolSpec[] = [
   { name: "get_product", description: "Full card of one product: description, how to use, ingredients, cautions, what it is combined with.", parameters: { type: "object", properties: { id: { type: "string" } }, required: ["id"] } },
   {
     name: "get_kb",
-    description: "The shop's own rules and tips: delivery, payment, returns, warranty, skincare, offers, about the shop.",
-    parameters: { type: "object", properties: { section: { type: "string", enum: [...KB_SECTIONS] }, query: { type: "string" } } },
+    description: "The shop's own rules and the guide to skin problems: delivery, payment, returns, warranty, skincare, offers, about the shop.",
+    parameters: { type: "object", properties: { section: { type: "string", enum: [...KB_SECTIONS] }, query: { type: "string", description: "What the article is about, 1-4 words in the customer's language" } } },
   },
   { name: "get_order", description: "Status and goods of this customer's own last order.", parameters: { type: "object", properties: {} } },
   { name: "handover", description: "Pass the chat to a human manager.", parameters: { type: "object", properties: { reason: { type: "string", enum: [...HANDOVER_REASONS] } }, required: ["reason"] } },
@@ -135,13 +136,10 @@ async function lookUp(ctx: ToolContext, { name, args }: ToolCall): Promise<unkno
     };
   }
   if (name === "get_kb") {
-    const words = normalize(String(args.query ?? "")).split(" ").filter((w) => w.length > 2);
-    const points = (a: KbArticle) => {
-      const text = normalize(`${a.titleUk} ${a.titleEn} ${a.bodyUk} ${a.bodyEn}`);
-      return (a.section === args.section ? 10 : 0) + words.filter((w) => text.includes(w.slice(0, 6))).length;
-    };
-    const found = kb.map((a) => ({ a, n: points(a) })).filter((x) => x.n > 0).sort((x, y) => y.n - x.n).slice(0, 3);
-    return found.length > 0 ? { articles: found.map(({ a }) => ({ title: (en && a.titleEn) || a.titleUk, text: (en && a.bodyEn) || a.bodyUk })) } : { articles: [], note: "nothing about this in the knowledge base" };
+    const look = { text: String(args.query ?? ""), section: KB_SECTIONS.find((s) => s === args.section), max: 3 };
+    // A model may ask in the other language.
+    const found = [articlesFor(kb, lang, look), articlesFor(kb, en ? "uk" : "en", look)].find((l) => l.length > 0) ?? [];
+    return found.length > 0 ? { articles: found.map((a) => asArticle(a, lang)) } : { articles: [], note: "nothing about this in the knowledge base" };
   }
   if (name === "get_order") {
     const o = await ctx.lastOrder();

@@ -52,7 +52,7 @@ export type Talk =
 
 const HISTORY = 8;
 const HISTORY_SHORT = 4;
-const HISTORY_CHARS = 600;
+const HISTORY_CHARS = 800;
 const SHORT_FROM = 0.7;
 
 const utcDay = (now: number) => new Date(now).toISOString().slice(0, 10);

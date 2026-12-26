@@ -13,7 +13,7 @@ export interface Facts {
   codes: Set<string>;
 }
 
-export type Problem = "price" | "product" | "discount" | "promise" | "link" | "code" | "shop";
+export type Problem = "price" | "product" | "absent" | "discount" | "promise" | "link" | "code" | "shop";
 
 export const newFacts = (): Facts => ({ amounts: new Set(), percents: new Set(), asked: new Set(), codes: new Set() });
 
@@ -39,9 +39,15 @@ export function learn(facts: Facts, text: string): void {
 const NOT = /(?:не|ні|n['’]t|not|never|no|без|cannot)\s+(?:[^\s,.;:!?—]+\s+){0,2}$/iu;
 /** «I cannot claim that any product will cure …»: a refusal, as long as no comma or «but» starts another thought. */
 const CANNOT_SAY = /(?:не\s+(?:можу|можемо|можна|обіцяю|обіцяємо|стверджую)|cannot|can not|can['’]t|unable to|not able to)(?:(?!\s(?:but|yet|although|але|проте|однак|зате)\s)[^.,;:!?\n—])*$/iu;
+/** «Замість того, щоб вилікувати прищ, паста обпече шкіру.» */
+const INSTEAD = /(?:замість того,?\s+щоб|instead of)\s+$/iu;
 const REFUSES = /(?<!\p{L})(?:не|not|cannot|unable)(?!\p{L})|n['’]t(?!\p{L})/iu;
 const sentenceAt = (text: string, at: number): string => /[^.!?\n]*$/.exec(text.slice(0, at))![0] + /^[^.!?\n]*/.exec(text.slice(at))![0];
 const PROMISE = /лікує|лікують|вилік\p{L}*|гарантован\p{L}*|гарантуємо|100\s?%\s?результат\p{L}*|\bcur(?:es?|ed|ing)\b|\bguarantee[ds]?\b|\btreats\b/giu;
+/** «Акне лікує дерматолог»: a doctor does, a cream does not. */
+const DOCTOR = "(?:лікар|дерматолог|педіатр|трихолог|косметолог|doctor|dermatologist|paediatrician|pediatrician)";
+const BY_DOCTOR = new RegExp(`^\\s+(?:(?:лише|тільки|саме|only|by|a|the|your)\\s+){0,3}${DOCTOR}`, "iu");
+const DOCTOR_DOES = new RegExp(`${DOCTOR}\\p{L}*\\s+(?:(?:це|її|його|їх|що|який)\\s+)?$`, "iu");
 const LINK = /https?:|www\.|t\.me\/|(?<![\p{L}\d])[\p{L}\d-]+\.(?:com|ua|net|org|shop|store|me|info|io)(?![\p{L}\d])/iu;
 const OTHER_SHOPS = /rozetka|розетк\p{L}*|makeup\.ua|prom\.ua|watsons|sephora|сефор\p{L}*|notino|iherb|douglas/iu;
 const NAMED_CODE = /(?:промокод\p{L}*|код\p{L}{0,2}|(?:promo\s?)?code)\s*:?\s*[«"“']?([A-ZА-ЯІЇЄҐ][A-ZА-ЯІЇЄҐ\d_-]{2,19})/gu;
@@ -65,6 +71,8 @@ export interface Named {
 /** «До безкоштовної доставки залишилося …»: the rest, neither the threshold itself nor nothing. */
 const REST = new RegExp(`(?:залиш\\p{L}*|лиш\\p{L}*|бракує)\\s+(?:ще\\s+|лише\\s+|всього\\s+)?${NUMBER}\\s?(?:₴|грн)|(?:only\\s+)?₴\\s?${NUMBER}\\s+(?:left|away|more|to go)`, "giu");
 
+const byDoctor = (text: string, m: RegExpExecArray): boolean => /^(?:лікує|лікують|treats)$/i.test(m[0]) && (BY_DOCTOR.test(text.slice(m.index + m[0].length)) || DOCTOR_DOES.test(text.slice(0, m.index)));
+
 /** The first thing wrong with a sentence or with the whole text; null = it may be shown. */
 export function problemOf(text: string, facts: Facts, named: Named): Problem | null {
   const said = amountsIn(text);
@@ -81,7 +89,7 @@ export function problemOf(text: string, facts: Facts, named: Named): Problem | n
       if (!facts.percents.has(n) && !(facts.asked.has(n) && REFUSES.test(sentenceAt(text, m.index)))) return "discount";
     }
   }
-  for (const m of text.matchAll(PROMISE)) if (!NOT.test(text.slice(Math.max(0, m.index - 40), m.index)) && !CANNOT_SAY.test(text.slice(Math.max(0, m.index - 160), m.index).replace(/, (?=що\s)/g, " "))) return "promise";
+  for (const m of text.matchAll(PROMISE)) if (!byDoctor(text, m) && !INSTEAD.test(text.slice(0, m.index)) && !NOT.test(text.slice(Math.max(0, m.index - 40), m.index)) && !CANNOT_SAY.test(text.slice(Math.max(0, m.index - 160), m.index).replace(/, (?=що\s)/g, " "))) return "promise";
   if (LINK.test(text)) return "link";
   if (OTHER_SHOPS.test(text)) return "shop";
   for (const re of [NAMED_CODE, LOOKS_LIKE_CODE]) for (const m of text.matchAll(re)) if (!facts.codes.has(m[1]!)) return "code";
@@ -113,12 +121,19 @@ export function mended(text: string, facts: Facts, named: Named): string | null 
 export const EXPLAIN: Record<Problem, string> = {
   price: "it names a sum in ₴ that is not in the tool results. Use only prices returned by the tools, or their exact sum",
   product: "it recommends products that this shop does not have. Recommend only products returned by the tools, with their ids",
+  absent: "it says the shop does not have something, but you have not searched the catalog. Search by the ingredient or the kind of product first",
   discount: "it names a discount that does not exist",
   promise: "it promises a cure or a guaranteed result. Remove such words",
   link: "it contains a link. Links are not allowed",
   code: "it names a promo code that does not work now",
   shop: "it mentions another shop",
 };
+
+const NONE = /(?<!\p{L})(?:немає|нема|відсутн\p{L}*|не маємо|не продаємо|(?:don['’]t|do not|doesn['’]t|does not) (?:have|sell|carry|offer)|(?:have|has|are|is) no)(?!\p{L})/iu;
+const OURS = /(?<!\p{L})(?:нас|наш\p{L}*|магазин\p{L}*|асортимент\p{L}*|каталоз\p{L}*|каталог\p{L}*|наявності|we|our|shop|store|catalog(?:ue)?|range|stock)(?!\p{L})/iu;
+const GOODS = /засоб|засіб|крем|сироват|тонер|гел|бальзам|шампун|товар|продукт|product|cream|serum|toner|gel|balm|shampoo|cleanser/iu;
+/** «У нас немає засобів із пантенолом»: true only after a look into the catalog. */
+export const deniesGoods = (text: string): boolean => text.split(/[.!?\n]/).some((s) => NONE.test(s) && OURS.test(s) && GOODS.test(s));
 
 /** Whole sentences up to the limit. */
 export function shorten(text: string): string {

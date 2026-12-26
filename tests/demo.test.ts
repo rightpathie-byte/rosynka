@@ -31,7 +31,7 @@ describe("demo", () => {
     expect(await source.product(v.tenant, "p_barrier")).toEqual(preset().products.find((p) => p.id === "p_barrier"));
     expect(await source.product(v.tenant, "p_nope")).toBeNull();
     expect([(await source.promos(v.tenant)).length, (await source.banners(v.tenant)).length]).toEqual([4, 3]);
-    expect([(await source.kb(v.tenant)).length, (await source.dialogsForAdmin(v.tenant, {})).length]).toEqual([12, 3]);
+    expect([(await source.kb(v.tenant)).length, (await source.dialogsForAdmin(v.tenant, {})).length]).toEqual([38, 3]);
     for (const table of CATALOG_TABLES) expect(t.sqlite.prepare(`select * from ${table}`).all(), table).toEqual([]);
 
     // The second visit, and three parallel requests of a new visitor.
