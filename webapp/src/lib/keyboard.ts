@@ -2,6 +2,7 @@
 // their place to the field, and the field comes into view (05-design §3).
 import { calm } from "./motion";
 import { createStore } from "./store";
+import { pastField } from "./tap";
 import { tg } from "./telegram";
 
 /** A text field has the focus on a device with an on-screen keyboard. */
@@ -170,8 +171,10 @@ export function watchKeyboard(): void {
   // The finger is stronger than our scrolling.
   document.addEventListener("touchmove", () => cancelAnimationFrame(frame), { passive: true });
   // A tap past the field, or «done» on the keyboard, finishes typing.
+  let began: Element | null = null;
+  document.addEventListener("pointerdown", (e) => (began = e.target as Element), { capture: true, passive: true });
   document.addEventListener("click", (e) => {
-    if (typing.get() && !(e.target as Element).closest("input, textarea, label, button, a")) (document.activeElement as HTMLElement | null)?.blur();
+    if (typing.get() && pastField(began, e.target as Element)) (document.activeElement as HTMLElement | null)?.blur();
   });
   document.addEventListener("keydown", (e) => {
     // A form takes Enter itself: without the focus it would not be sent.

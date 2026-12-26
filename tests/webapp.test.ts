@@ -3,6 +3,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { applyMainButton, mainButtonParams, routeFromHash } from "../webapp/src/lib/launch";
+import { pastField } from "../webapp/src/lib/tap";
 
 const WEBAPP = "webapp/src";
 const files = (dir: string): string[] =>
@@ -111,6 +112,15 @@ describe("starting inside Telegram", () => {
     expect(routeFromHash("#/cart")).toBe("/cart");
     expect(routeFromHash("#/cart?tgWebAppData=x&tgWebAppVersion=8.0")).toBe("/cart");
     expect(routeFromHash("#/product/abc-1&tgWebAppData=x")).toBe("/product/abc-1");
+  });
+
+  it("a tap that began on a field keeps the keyboard, even when the field has moved from under the finger", () => {
+    const on = (tag: string) => ({ closest: (s: string) => (s.split(", ").includes(tag) ? tag : null) });
+    expect(pastField(on("textarea"), on("div"))).toBe(false);
+    expect(pastField(on("div"), on("textarea"))).toBe(false);
+    expect(pastField(on("div"), on("button"))).toBe(false);
+    expect(pastField(on("div"), on("div"))).toBe(true);
+    expect(pastField(null, on("div"))).toBe(true);
   });
 
   it("MainButton: an empty text is never sent (Telegram throws); inactive looks inactive", () => {
