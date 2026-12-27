@@ -2,7 +2,6 @@
 import type { ukAdmin } from "./uk.admin";
 
 export const uk = {
-  "shop.name": "Rosynka",
 
   // Bottom navigation (S-HOME)
   "tab.home": "Головна",
@@ -143,6 +142,7 @@ export const uk = {
   "cart.discount": "Знижка",
   "cart.delivery": "Доставка",
   "cart.total": "До сплати",
+  "order.total": "Разом",
   "cart.delivery.free": "Безкоштовно",
   "cart.delivery.rates": "За тарифами Нової пошти",
   "cart.to_free": "До безкоштовної доставки ще {amount}",
@@ -319,7 +319,7 @@ export const uk = {
 
   // Mia (F-AI1)
   "mia.subtitle": "Відповідає за каталогом і правилами магазину",
-  "mia.hello": "Привіт! Я Мія, AI-консультантка Rosynka. Допоможу підібрати догляд під вашу шкіру, розповім про доставку чи оплату. З чого почнемо?",
+  "mia.hello": "Привіт! Я Мія, AI-консультантка {shop_name}. Допоможу підібрати догляд під вашу шкіру, розповім про доставку чи оплату. З чого почнемо?",
   "mia.hello.product": "Бачу, вас цікавить {product}. Що хочете дізнатися: кому підходить, як наносити чи з чим поєднувати?",
   "mia.hello.order": "Питання щодо замовлення {order_no}. Чим допомогти?",
   "mia.chip.dry": "Підбери догляд для сухої шкіри",

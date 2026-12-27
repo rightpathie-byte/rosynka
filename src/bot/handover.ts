@@ -1,7 +1,7 @@
 // A person of the team takes over the chat (F-AI3): who is told what, and the way back to Mia.
 import { InlineKeyboard } from "grammy";
 import { parseSettings, type Lang } from "../../shared/types";
-import { t } from "../core/i18n";
+import { escapeHtml, t } from "../core/i18n";
 import { fits, type Counter } from "../core/jobs/budget";
 import { logError } from "../core/log";
 import { sendMessage } from "../core/telegram/send";
@@ -96,13 +96,16 @@ export async function managerReply(ctx: TeamCtx, dialogId: string, manager: Pick
   const dialog = await getDialog(db, tenant.id, dialogId);
   if (!dialog) return null;
   const joined = dialog.status !== "human" || dialog.managerTgId !== manager.tgId;
-  const hello = t(dialog.lang, "msg.human_joined.text", { manager_name: manager.firstName });
+  // Kept as plain text for the app; t() would escape the names for Telegram's HTML.
+  const hello = t(dialog.lang, "msg.human_joined.text")
+    .replace("{manager_name}", () => manager.firstName)
+    .replace("{shop_name}", () => tenant.name);
   await rawBatch(db, [
     ...addMessagesSql(tenant.id, dialogId, [...(joined ? [{ role: "system" as const, text: hello, channel: "bot" as const }] : []), { role: "manager", text, channel: "bot" }], now, { status: "human", handoverAt: now, managerTgId: manager.tgId }).sql,
     timeoutSql(tenant.id, dialogId, now + DAY_MS, now),
   ]);
   const deps = depsOf(env, db);
-  if (joined) await sendMessage(deps, dialog.tgId, hello);
+  if (joined) await sendMessage(deps, dialog.tgId, escapeHtml(hello));
   const r = await sendMessage(deps, dialog.tgId, t(dialog.lang, "chat.manager", { text }));
   return r.ok ? "sent" : "app_only";
 }

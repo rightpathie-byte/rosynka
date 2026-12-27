@@ -50,6 +50,8 @@
   // Non-secret settings (docs/06-architecture.md §12). Secrets: `wrangler secret put` / .dev.vars.
   "vars": {
     "MODE": "demo",
+    // Seen before the server answers and on the page outside Telegram; everywhere else — the name from the admin settings.
+    "SHOP_NAME": "Rosynka",
     "PUBLIC_URL": "https://rosynka.rosynka.workers.dev",
     "BOT_USERNAME": "rosynka_bot",
     "DEFAULT_TIMEZONE": "Europe/Kyiv",

@@ -24,7 +24,7 @@ export async function answerCommand(ctx: Context, env: Env, { user, tenant, role
       await reply(t(lang, "msg.orders.text"), open(t(lang, "btn.orders"), "/orders"));
       return;
     case "mia":
-      await reply(t(lang, "bot.mia.hello"), chipButtons(env, lang));
+      await reply(t(lang, "bot.mia.hello", { shop_name: tenant.name }), chipButtons(env, lang));
       return;
     case "help":
       await reply(t(lang, "msg.help.text", { shop_name: tenant.name }), open(t(lang, "btn.help")).row().text(t(lang, "btn.human"), "ai:human"));

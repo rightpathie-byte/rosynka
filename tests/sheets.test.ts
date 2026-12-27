@@ -14,7 +14,7 @@ import { runScheduled } from "../src/scheduler";
 import { SHEET, sheetRow, spreadsheetId, type SheetOrder } from "../src/shop/sheetRow";
 import { OLENA, testApi, type Call, type TestApi } from "./helpers/api";
 import { WEBHOOK_SECRET } from "./helpers/env";
-import { installFakeSheets, SA_EMAIL, SA_JSON, SHEET_TAB, type FakeSheets } from "./helpers/fakeSheets";
+import { installFakeSheets, SA_EMAIL, SA_JSON, OWN_TAB, SHEET_TAB, type FakeSheets } from "./helpers/fakeSheets";
 import { startFakeTelegram, type FakeTelegram } from "./helpers/fakeTelegram";
 import { buy, NOW, productionShop, TZ } from "./helpers/shop";
 
@@ -120,7 +120,7 @@ describe("A-09: the spreadsheet", () => {
       const { db } = api.t;
       return moveOrder(db, (await getTenant(db, shopId))!, (await getOrder(db, shopId, id))!, to, { actor: "staff", byTgId: OLENA.id, now, tz: TZ, ttn: to === "shipped" ? "20450000000000" : undefined });
     };
-    const rows = () => google.files.get(FILE)!.get(SHEET_TAB)!;
+    const rows = () => google.files.get(FILE)!.get(OWN_TAB)!;
 
     it("without a spreadsheet nothing is queued; connecting one fills it, every status moves the same row", async () => {
       const first = await order();

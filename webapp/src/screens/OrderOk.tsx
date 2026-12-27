@@ -28,7 +28,7 @@ export function OrderOk({ id }: { id: string }) {
             <h1 className="t-display">{t("ok.title", { order_no: t("order.no", { no: o.no }) })}</h1>
             <p className="t-body text-text-2">{t(o.paymentMethod === "cod" ? "ok.cod" : "ok.online")}</p>
             <section className="w-full rounded-lg bg-surface p-4 text-left">
-              <Totals totals={o} />
+              <Totals totals={o} ordered />
             </section>
           </div>
         )}

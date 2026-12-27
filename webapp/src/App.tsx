@@ -13,6 +13,7 @@ import { Bone, Empty, Failed, GridSkeleton, Late } from "./components/States";
 import { TabBar } from "./components/TabBar";
 import { Toast } from "./components/Toast";
 import { loadAnimations } from "./lib/motion";
+import { SHOP_NAME } from "./lib/shopName";
 import { closeApp, openTelegramLink, tg } from "./lib/telegram";
 import { Cart } from "./screens/Cart";
 import { Catalog } from "./screens/Catalog";
@@ -91,7 +92,7 @@ function Gate() {
   }
   return (
     <main className="px-5 pt-[calc(16px+var(--safe-top))]" aria-busy="true">
-      <h1 className="t-display mb-4 flex min-h-11 items-center">{t("shop.name")}</h1>
+      <h1 className="t-display mb-4 flex min-h-11 items-center">{SHOP_NAME}</h1>
       <Late>
         <div className="flex flex-col gap-5">
           <Bone className="h-[46px] rounded-md" />

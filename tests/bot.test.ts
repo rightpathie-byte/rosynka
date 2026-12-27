@@ -64,7 +64,7 @@ describe("POST /bot/webhook", () => {
     expect(tg.calls).toHaveLength(1);
     const { method, body } = tg.calls[0]!;
     expect(method).toBe("sendMessage");
-    expect(body).toMatchObject({ chat_id: OLYA.id, parse_mode: "HTML", text: startText("uk", "Оля", "demo") });
+    expect(body).toMatchObject({ chat_id: OLYA.id, parse_mode: "HTML", text: startText("uk", "Оля", "Rosynka", "demo") });
     expect(body.text).toContain("демо-магазин");
     expect(body.reply_markup).toEqual({ inline_keyboard: [[{ text: "🛍 Відкрити магазин", web_app: { url: "https://shop.test/" } }], [{ text: "💧 Запитати Мію", callback_data: "ai:hello" }], [{ text: "⚙️ Увійти як адмін (демо)", web_app: { url: "https://shop.test/#/admin" } }]] });
   });
@@ -72,7 +72,7 @@ describe("POST /bot/webhook", () => {
   it("/start in English, production: no demo line", async () => {
     await productionShop(t1.db);
     await send(update(ANN, "/start"), { MODE: "production" });
-    expect(tg.calls[0]?.body.text).toBe(t("en", "msg.start.text", { first_name: "Ann" }));
+    expect(tg.calls[0]?.body.text).toBe(t("en", "msg.start.text", { first_name: "Ann", shop_name: "Shop" }));
   });
 
   it("an unknown /start parameter → MSG-START; groups are ignored", async () => {
@@ -197,7 +197,7 @@ describe("pure helpers", () => {
   });
 
   it("the name is escaped in HTML", () => {
-    expect(startText("uk", "<b>&", "production")).toContain("&lt;b&gt;&amp;!");
+    expect(startText("uk", "<b>&", "Аврора", "production")).toContain("&lt;b&gt;&amp;! Це <b>Аврора</b> —");
   });
 
   it("commands have descriptions in both languages", () => {

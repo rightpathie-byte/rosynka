@@ -62,7 +62,7 @@ export const en: Record<TextKey, string> = {
   "msg.order_pickup_ready.title": "Order {order_no} is ready for pickup",
   "order.news.pickup_ready": "{pickup_address}, {pickup_hours}. We'll hold it until {date}.",
   "msg.order_completed.title": "Order {order_no} completed ✨",
-  "msg.order_completed.text": "Thanks for choosing Rosynka! When you run out, reorder in one tap.",
+  "msg.order_completed.text": "Thanks for choosing {shop_name}! When you run out, reorder in one tap.",
   "msg.order_expired.title": "Payment time for order {order_no} ran out",
   "msg.order_expired.text": "Your items are back in the cart — you can check out again.",
   "msg.order_refunded.title": "Refund for {order_no} completed",
@@ -97,7 +97,7 @@ export const en: Record<TextKey, string> = {
   "mia.chip.delivery": "How long is delivery?",
   "mia.chip.return": "How do returns work?",
   "mia.ready.dry": "I have dry skin, what do you recommend?",
-  "bot.mia.hello": "Hi! I'm Mia, Rosynka's AI advisor 💧 I can match skincare to your skin or tell you about delivery and payment. Where shall we start?",
+  "bot.mia.hello": "Hi! I'm Mia, {shop_name}'s AI advisor 💧 I can match skincare to your skin or tell you about delivery and payment. Where shall we start?",
   "btn.ask_mia": "💧 Ask Mia",
   "mia.refused": "I'm afraid I can't help with that — I only know skincare and our shop. Shall I match a product or tell you about delivery?",
   "mia.unknown": "I don't have an exact answer and I'd rather not guess. Shall I pass your question to a manager? They usually reply within an hour during working hours.",
@@ -107,7 +107,7 @@ export const en: Record<TextKey, string> = {
   "msg.handover.closed": "I'm handing the chat to a manager. We're closed now, so expect a reply {next_open} (from {open_time}).",
   "day.today": "today",
   "day.tomorrow": "tomorrow",
-  "msg.human_joined.text": "👤 {manager_name} from Rosynka has joined.",
+  "msg.human_joined.text": "👤 {manager_name} from {shop_name} has joined.",
   "chat.manager": "{text}",
   "msg.back_to_ai.text": "The manager has ended the chat. If you have more questions, just write — I'm here 💧",
   "ai.back_late": "Sorry, the manager couldn't reply in time. I'm back — I can help or pass your question on again.",
@@ -139,6 +139,7 @@ export const en: Record<TextKey, string> = {
   "chat.too_fast": "Too many messages in a row. Try again in a minute.",
 
   // Google Sheets (F-A10)
+  "sheet.tab": "Orders",
   "sheet.id": "ID",
   "sheet.no": "Number",
   "sheet.date": "Date",
@@ -201,7 +202,7 @@ export const en: Record<TextKey, string> = {
   "demo.manager": "<i>Demo: this is what the shop manager receives.</i>",
 
   "msg.start.text":
-    "Hi, {first_name}! This is <b>Rosynka</b> — skincare right in Telegram 💧\nBrowse on your own or ask Mia, our AI advisor: she'll match skincare to your skin in a minute.",
+    "Hi, {first_name}! This is <b>{shop_name}</b> — skincare right in Telegram 💧\nBrowse on your own or ask Mia, our AI advisor: she'll match skincare to your skin in a minute.",
   "msg.start.demo": "<i>This is a demo shop: payments are test-only, no money is charged. Try buying, asking Mia and opening the admin panel.</i>",
   "msg.start.shop": "🛍 Open the shop",
 

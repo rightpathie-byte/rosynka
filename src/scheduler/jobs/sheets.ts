@@ -6,7 +6,7 @@ import type { Db } from "../../db/client";
 import { finishSync, leaseSync, retrySync, reviveSync, syncOrders } from "../../db/repos/sheets";
 import type { ScheduledJob } from "../../db/schema";
 import type { Env } from "../../env";
-import { SHEET, sheetRow } from "../../shop/sheetRow";
+import { sheetOf, sheetRow } from "../../shop/sheetRow";
 
 const PER_RUN = 16;
 /** Token, read, a new tab with its header, update, append — and what is written about it in our database. */
@@ -34,7 +34,7 @@ export async function syncSheets(env: Env, db: Db, now: number, counter: Counter
     const mine = list.map((x) => x.job);
     try {
       counter.n += GOOGLE_CALLS;
-      await upsertRows(env, now, id, SHEET, list.map(({ order }) => sheetRow(order, env.DEFAULT_TIMEZONE, order.tenant.mode === "demo")));
+      await upsertRows(env, now, id, sheetOf(list[0]!.order.tenant.mode === "demo"), list.map(({ order }) => sheetRow(order, env.DEFAULT_TIMEZONE, order.tenant.mode === "demo")));
     } catch (e) {
       logError("cron", e, { kind: "sheets_sync", attempt: Math.max(...mine.map((j) => j.attempts)) + 1 });
       await retrySync(db, mine, now);

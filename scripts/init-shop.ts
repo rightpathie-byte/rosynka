@@ -49,11 +49,12 @@ async function main(): Promise<void> {
   const d1 = shopDatabase(config, flags.config);
   if (!flags.local && flags.config === "wrangler.jsonc") checkAccount();
 
+  const named = String(config.vars.SHOP_NAME ?? "");
   const where = flags.local ? "на цьому комп'ютері" : "на Cloudflare";
   console.log(`База: ${d1.database_name ?? d1.database_id} (${where})\n`);
   const shop: NewShop = {
     preset: await ask("preset", "Пресет", (s) => s, "Такого пресету немає."),
-    name: await ask("name", "Назва магазину", (s) => s, "Від 1 до 60 символів."),
+    name: await ask("name", `Назва магазину (Enter — ${named})`, (s) => s || named, "Від 1 до 60 символів."),
     owners: await ask("owners", "Telegram ID власників через кому (свій ID покаже @userinfobot)", (s) => s.split(",").map((x) => Number(x.trim())), "Лише числа через кому, без @."),
     lang: await ask("lang", "Мова повідомлень власнику, uk або en (Enter — uk)", (s) => s || "uk", "uk або en."),
   };

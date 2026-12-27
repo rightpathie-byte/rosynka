@@ -21,8 +21,8 @@ const accounts = loggedInAccounts();
 // The account's name contains the owner's e-mail, so only the id is printed.
 if (!expected || !accounts.includes(expected)) {
   console.error(`❌ Cloudflare: ${accounts.length ? `вхід в інший акаунт (${accounts.join(", ")})` : "вхід не виконано або немає зв'язку"}.`);
-  console.error(`   Потрібен акаунт Rosynka: ${expected ?? "account_id не вказано у wrangler.jsonc"}. Нічого не змінено.`);
+  console.error(`   Потрібен акаунт з wrangler.jsonc: ${expected ?? "account_id не вказано у wrangler.jsonc"}. Нічого не змінено.`);
   console.error("   Увійти: npx wrangler logout, потім npx wrangler login --browser=false");
   process.exit(1);
 }
-console.log(`✅ Cloudflare: акаунт Rosynka (${expected})`);
+console.log(`✅ Cloudflare: правильний акаунт (${expected})`);

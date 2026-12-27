@@ -1,6 +1,7 @@
 // plata by mono (monobank acquiring), 08-payments. Never logs the token or a webhook body.
 import { clock } from "../clock";
 import { derToRawEcdsa, fromBase64 } from "../crypto";
+import { logError } from "../log";
 import { HOUR_MS, MINUTE_MS } from "../time";
 import { ProviderError, type PaymentProvider, type ProviderRefund, type ProviderState } from "./provider";
 import type { PaymentFailure, PaymentStatus } from "../../../shared/types";
@@ -149,8 +150,9 @@ export function monoProvider(token: string, api = API): PaymentProvider {
       const basket = input.basket?.map((i) => ({ name: i.name, qty: i.qty, sum: i.sumMinor, code: i.code, unit: "шт." }));
       // The list of goods only helps the fiscal receipt: mono refusing it must not stop the payment.
       const r = await create(basket).catch((e: unknown) => {
-        if (basket && e instanceof ProviderError && e.status === 400) return create();
-        throw e;
+        if (!basket || !(e instanceof ProviderError) || e.status !== 400) throw e;
+        logError("pay", e, { kind: "mono refused basketOrder" });
+        return create();
       });
       if (!r.invoiceId || !r.pageUrl) throw new ProviderError("invoice/create", 502);
       return { providerInvoiceId: r.invoiceId, pageUrl: r.pageUrl };

@@ -5,7 +5,7 @@ import { fail } from "../../core/http/errors";
 import { prepareSheet, serviceAccount, SheetsError } from "../../core/sheets/client";
 import { connectSheet, syncState } from "../../db/repos/sheets";
 import type { Env } from "../../env";
-import { SHEET, spreadsheetId, spreadsheetUrl } from "../../shop/sheetRow";
+import { sheetOf, spreadsheetId, spreadsheetUrl } from "../../shop/sheetRow";
 import { body, type ApiCtx, type AppEnv } from "../context";
 
 async function dto(env: Env, { db, tenant }: ApiCtx, sheetsId = tenant.sheetsId): Promise<SheetsDto> {
@@ -23,7 +23,7 @@ export const adminSheetRoutes = new Hono<AppEnv>()
     if (tenant.mode === "demo" || !serviceAccount(c.env)) fail("FORBIDDEN");
     const id = spreadsheetId(link) ?? fail("VALIDATION", { fields: ["link"] });
     try {
-      await prepareSheet(c.env, now, id, SHEET);
+      await prepareSheet(c.env, now, id, sheetOf(false));
     } catch (e) {
       if (e instanceof SheetsError && e.noAccess) fail("SHEETS_NO_ACCESS");
       throw e;

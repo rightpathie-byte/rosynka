@@ -27,7 +27,9 @@ const COLUMNS = [
 /** The spreadsheet is the owner's own document, so it speaks one language. */
 const LANG = "uk";
 
-export const SHEET: SheetSpec = { tab: "Rosynka", columns: COLUMNS.map(([key, widthPx]) => ({ title: t(LANG, `sheet.${key}` as TextKey), widthPx })) };
+/** A customer's spreadsheet is theirs: the demo's brand is not written there. */
+export const sheetOf = (demo: boolean): SheetSpec => ({ ...SHEET, tab: demo ? "Rosynka" : t(LANG, "sheet.tab") });
+export const SHEET: Pick<SheetSpec, "columns"> = { columns: COLUMNS.map(([key, widthPx]) => ({ title: t(LANG, `sheet.${key}` as TextKey), widthPx })) };
 
 export interface SheetOrder {
   id: string;

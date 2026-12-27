@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { clock } from "../src/core/clock";
+import { kbArticles } from "../src/db/schema";
 import { importCatalog, parseCsv, readCatalog, type Parsed } from "../src/data/importCatalog";
 import { productionShop, NOW } from "./helpers/shop";
 import { OLENA, testApi, type TestApi } from "./helpers/api";
@@ -56,6 +57,13 @@ describe("the shop", () => {
   afterEach(() => void (clock.now = real));
   const catalog = async () => (await api.as(OLENA)("GET", "/catalog")).body;
   const run = (csv: string, add = false) => importCatalog(api.t.db, shopId, good(csv), { add, now: NOW });
+
+  it("S-06: a new shop has its own name in Mia's articles, and nothing says it is a demo", async () => {
+    const kb = await api.t.db.select().from(kbArticles);
+    expect(kb.length).toBeGreaterThan(10);
+    expect(JSON.stringify(kb)).not.toMatch(/rosynka|демо|demo/i);
+    expect(kb.find((a) => a.section === "about")).toMatchObject({ titleUk: "Shop", bodyUk: expect.stringContaining("Shop — магазин догляду") });
+  });
 
   it("replaces the preset's products; a buyer sees and buys the new ones", async () => {
     expect(await run(example)).toEqual({ added: ["aloe-gel", "green-toner", "day-cream", "night-cream", "gift-set"], skipped: [], categories: 4 });

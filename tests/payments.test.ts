@@ -93,12 +93,16 @@ describe("invoice", () => {
     expect(told()).toEqual([]);
   });
 
-  it("mono does not accept the list of goods → the payment goes without it", async () => {
+  it("mono does not accept the list of goods → the payment goes without it, and the log says so", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const real = globalThis.fetch;
     globalThis.fetch = (async (url: RequestInfo | URL, init?: RequestInit) =>
       String(init?.body ?? "").includes("basketOrder") && String(url).includes("/invoice/create") ? new Response("{}", { status: 400 }) : real(url, init)) as typeof fetch;
     expect((await checkout(olena)).body.payUrl).toContain("inv1");
     globalThis.fetch = real;
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(log.mock.calls[0]![0]).toMatchObject({ source: "pay", kind: "mono refused basketOrder" });
+    log.mockRestore();
   });
 
   it("without a token there is no online payment; a repeated request gives the same order and page", async () => {

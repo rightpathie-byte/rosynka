@@ -113,7 +113,7 @@ export function registerText(bot: Composer<Context>, env: Env, later: Later): vo
   bot.callbackQuery("ai:hello", async (ctx) => {
     const p = await personOf(ctx, env);
     await ctx.answerCallbackQuery().catch(() => undefined);
-    if (p) await ctx.reply(t(p.user.lang, "bot.mia.hello"), { reply_markup: chipButtons(env, p.user.lang) });
+    if (p) await ctx.reply(t(p.user.lang, "bot.mia.hello", { shop_name: p.tenant.name }), { parse_mode: "HTML", reply_markup: chipButtons(env, p.user.lang) });
   });
 
   bot.callbackQuery("ai:human", async (ctx) => {

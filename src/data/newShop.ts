@@ -24,12 +24,17 @@ export type NewShop = z.infer<typeof newShopSchema>;
 /** Until the person opens the bot: then Telegram tells the name (refreshUser). */
 const OWNER_NAME = { uk: "Власник", en: "Owner" };
 
+/** Mia tells buyers what is written in the articles: the new shop is not the demo and has its own name. */
+const ownWords = (sample: string, name: string) => (text: string) => text.replaceAll(sample, () => name).replace("демо-магазин", "магазин").replace("a demo ", "a ");
+
 /** One shop per database, in one atomic batch: an existing shop is never touched (`created: false`). */
 export async function createShop(db: Db, input: NewShop, now: number, tz: string): Promise<{ created: boolean; tenant: Tenant }> {
   const found = await findProductionTenant(db);
   if (found) return { created: false, tenant: found };
 
-  const preset = getPreset(input.preset, now, tz);
+  const sample = getPreset(input.preset, now, tz);
+  const own = ownWords(sample.name, input.name);
+  const preset = { ...sample, kb: sample.kb.map((a) => ({ ...a, titleUk: own(a.titleUk), titleEn: own(a.titleEn), bodyUk: own(a.bodyUk), bodyEn: own(a.bodyEn) })) };
   const id = newId();
   const tenant: Tenant = {
     id,

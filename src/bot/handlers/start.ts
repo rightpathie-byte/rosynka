@@ -14,8 +14,8 @@ import { personOf, type Person } from "../person";
 import { answerCommand, isCommandName } from "./commands";
 
 /** MSG-START text (pure — tested). */
-export function startText(lang: Lang, firstName: string, mode: Mode): string {
-  const text = t(lang, "msg.start.text", { first_name: firstName });
+export function startText(lang: Lang, firstName: string, shopName: string, mode: Mode): string {
+  const text = t(lang, "msg.start.text", { first_name: firstName, shop_name: shopName });
   return mode === "demo" ? `${text}\n\n${t(lang, "msg.start.demo")}` : text;
 }
 
@@ -62,7 +62,7 @@ export function registerStart(bot: Composer<Context>, env: Env): void {
       kb.row().webApp(t(user.lang, "btn.admin.demo"), webAppUrl(env, "/admin"));
       if (developerOf(env)) kb.row().text(t(user.lang, "btn.dev"), "dev:contact");
     }
-    await ctx.reply(known ? await backText(person) : startText(user.lang, user.firstName, env.MODE), {
+    await ctx.reply(known ? await backText(person) : startText(user.lang, user.firstName, person.tenant.name, env.MODE), {
       parse_mode: "HTML",
       reply_markup: kb,
     });

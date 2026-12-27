@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { MiaDialogDto } from "../../../shared/types";
 import { MAX_QUESTION } from "../../../shared/constants";
 import { asking, askAgain, askQuestion, callManager, useMia } from "../api/mia";
+import { useShop } from "../api/queries";
 import { Button } from "../components/Button";
 import { ChatLog } from "../components/ChatLog";
 import { Chip } from "../components/Chip";
@@ -15,6 +16,7 @@ import { Bone, Load } from "../components/States";
 import { ask } from "../lib/dialog";
 import { showError } from "../lib/errors";
 import { getDirection, miaTopic } from "../lib/nav";
+import { SHOP_NAME } from "../lib/shopName";
 import { written } from "../lib/typist";
 import { useT } from "../texts";
 
@@ -69,6 +71,7 @@ function Chat({ dialog: d }: { dialog: MiaDialogDto }) {
   const asked = asking.use();
   const now = asked?.kept && d.messages.some((m) => m.id === asked.kept) ? null : asked;
   const topic = miaTopic.use();
+  const shop = useShop();
   const busy = now !== null && !now.failed;
   const people = d.status !== "ai";
   const send = (text: string) => void askQuestion(text, topic?.context);
@@ -79,7 +82,7 @@ function Chat({ dialog: d }: { dialog: MiaDialogDto }) {
     miaTopic.set(null);
     void askQuestion(question);
   }, [topic]);
-  const hello = topic?.hello ?? (d.messages.length < FULL ? t("mia.hello") : null);
+  const hello = topic?.hello ?? (d.messages.length < FULL ? t("mia.hello", { shop_name: shop.data?.name ?? SHOP_NAME }) : null);
   return (
     <>
       <ChatLog live busy={busy} said={now?.question}>

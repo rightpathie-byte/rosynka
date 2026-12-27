@@ -119,7 +119,7 @@ function Details({ order: o }: { order: AdminOrderDto }) {
           </div>
         ))}
         <div className="border-t border-border pt-3">
-          <Totals totals={o} />
+          <Totals totals={o} ordered />
         </div>
       </section>
 

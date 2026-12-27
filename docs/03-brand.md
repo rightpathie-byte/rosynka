@@ -49,7 +49,7 @@
 
 | Ситуація | uk | en |
 |---|---|---|
-| Перший діалог | Привіт! Я Мія, AI-консультантка Rosynka 💧 Допоможу підібрати догляд під вашу шкіру, розповім про доставку чи оплату. З чого почнемо? | Hi! I'm Mia, Rosynka's AI advisor 💧 I can match skincare to your skin or tell you about delivery and payment. Where shall we start? |
+| Перший діалог | Привіт! Я Мія, AI-консультантка {shop_name} 💧 Допоможу підібрати догляд під вашу шкіру, розповім про доставку чи оплату. З чого почнемо? | Hi! I'm Mia, {shop_name}'s AI advisor 💧 I can match skincare to your skin or tell you about delivery and payment. Where shall we start? |
 | Повернення | Рада знову бачити! Чим допомогти сьогодні? | Good to see you again! How can I help today? |
 | З картки товару | Бачу, вас цікавить {товар}. Що хочете дізнатися: кому підходить, як наносити чи з чим поєднувати? | I see you're looking at {product}. What would you like to know: who it suits, how to apply it, or what to pair it with? |
 

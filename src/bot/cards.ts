@@ -51,7 +51,7 @@ function reasonText(reason: string | null, lang: Lang): string {
 }
 
 /** `paid` — money has come by card: a cancelled order says when it returns. */
-export function buyerCard(order: AdminOrder, tenant: Pick<Tenant, "settings">, lang: Lang, tz: string, news: BuyerNews, paid: boolean): string {
+export function buyerCard(order: AdminOrder, tenant: Pick<Tenant, "settings" | "name">, lang: Lang, tz: string, news: BuyerNews, paid: boolean): string {
   const order_no = orderNo(order.no, lang);
   const total = formatPrice(order.total, lang);
   if (news === "too_late") return t(lang, "msg.order_too_late.text", { order_no, total });
@@ -67,7 +67,7 @@ export function buyerCard(order: AdminOrder, tenant: Pick<Tenant, "settings">, l
         pickup_hours: pickup ? `${pickup.hours.from}–${pickup.hours.to}` : "",
         date: formatDate(order.updatedAt + PICKUP_DAYS * DAY_MS, tz, lang),
       }),
-    completed: () => t(lang, "msg.order_completed.text"),
+    completed: () => t(lang, "msg.order_completed.text", { shop_name: tenant.name }),
     cancelled: () => [t(lang, "order.cancelled.reason", { reason: reasonText(order.cancelReason, lang) }), ...(paid ? [t(lang, "msg.order_cancelled.money")] : [])].join("\n"),
     expired: () => t(lang, "msg.order_expired.text"),
     refunded: () => t(lang, "msg.order_refunded.text", { amount: total }),

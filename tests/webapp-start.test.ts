@@ -17,6 +17,7 @@ async function open({ initData = "", hash = "", language = "uk-UA", mode = "demo
   vi.resetModules();
   vi.stubEnv("VITE_BOT_USERNAME", "some_shop_bot");
   vi.stubEnv("VITE_SHOP_MODE", mode);
+  vi.stubEnv("VITE_SHOP_NAME", mode === "demo" ? "Rosynka" : "Аврора");
   const node = () => ({ style: {}, dataset: {}, appendChild: () => undefined, remove: () => undefined });
   const asked: string[] = [];
   const fetched = vi.fn(async (url: string) => {
@@ -61,6 +62,8 @@ describe("E-16a: the page opened in a plain browser", () => {
     expect(html).toContain("The shop works inside Telegram");
     expect(html).toContain("Open @some_shop_bot");
     expect(html).not.toContain("Demo");
+    expect(html).toContain("Аврора");
+    expect(html).not.toMatch(/rosynka/i);
   });
 });
 

@@ -8,6 +8,8 @@ export const SA_PEM = pair.privateKey.export({ type: "pkcs8", format: "pem" }) a
 export const SA_JSON = JSON.stringify({ type: "service_account", client_email: SA_EMAIL, private_key: SA_PEM });
 
 export const SHEET_TAB = "Rosynka";
+/** In a real shop. */
+export const OWN_TAB = "Замовлення";
 
 export interface FakeSheets {
   /** Spreadsheet id → tab → rows. A spreadsheet that is not here answers 403. */
@@ -56,7 +58,7 @@ export function installFakeSheets(): FakeSheets {
     const file = fake.files.get(id);
     if (!file) return json(403, { error: { status: "PERMISSION_DENIED" } });
     const body = init?.body ? JSON.parse(String(init.body)) : {};
-    if (step === "open") return json(200, { sheets: [...file.keys()].map((title) => ({ properties: { title, sheetId: title === SHEET_TAB ? 77 : 1 } })) });
+    if (step === "open") return json(200, { sheets: [...file.keys()].map((title) => ({ properties: { title, sheetId: title === SHEET_TAB || title === OWN_TAB ? 77 : 1 } })) });
     if (step === "tab" && !body.requests[0].addSheet) {
       fake.layout = body.requests;
       return json(200, {});
@@ -65,7 +67,7 @@ export function installFakeSheets(): FakeSheets {
       file.set(body.requests[0].addSheet.properties.title, []);
       return json(200, { replies: [{ addSheet: { properties: { sheetId: 77 } } }] });
     }
-    const tab = file.get(SHEET_TAB);
+    const tab = file.get(SHEET_TAB) ?? file.get(OWN_TAB);
     if (!tab) return json(400, { error: { status: "INVALID_ARGUMENT" } });
     if (step === "read") return json(200, tab.length > 0 ? { values: tab.map((r) => [r[0]]) } : {});
     if (step === "append") {

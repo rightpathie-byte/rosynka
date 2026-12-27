@@ -2,7 +2,6 @@
 import type { uk } from "./uk";
 
 export const en: Record<keyof typeof uk, string> = {
-  "shop.name": "Rosynka",
 
   "tab.home": "Home",
   "tab.catalog": "Catalog",
@@ -135,6 +134,7 @@ export const en: Record<keyof typeof uk, string> = {
   "cart.discount": "Discount",
   "cart.delivery": "Delivery",
   "cart.total": "Total",
+  "order.total": "Total",
   "cart.delivery.free": "Free",
   "cart.delivery.rates": "Nova Poshta rates",
   "cart.to_free": "{amount} more for free delivery",
@@ -304,7 +304,7 @@ export const en: Record<keyof typeof uk, string> = {
 
   // Mia (F-AI1)
   "mia.subtitle": "Answers based on our catalog and policies",
-  "mia.hello": "Hi! I'm Mia, Rosynka's AI advisor. I can match skincare to your skin or tell you about delivery and payment. Where shall we start?",
+  "mia.hello": "Hi! I'm Mia, {shop_name}'s AI advisor. I can match skincare to your skin or tell you about delivery and payment. Where shall we start?",
   "mia.hello.product": "I see you're looking at {product}. What would you like to know: who it suits, how to apply it, or what to pair it with?",
   "mia.hello.order": "About order {order_no}. How can I help?",
   "mia.chip.dry": "Build a routine for dry skin",

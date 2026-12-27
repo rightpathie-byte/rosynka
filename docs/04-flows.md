@@ -98,7 +98,7 @@
 
 | | UA | EN |
 |---|---|---|
-| text | Привіт, {first_name}! Це **Rosynka** — догляд за шкірою в Telegram 💧<br>Оберіть засоби самі або запитайте Мію, нашу AI-консультантку: вона підбере догляд під вашу шкіру за хвилину. | Hi, {first_name}! This is **Rosynka** — skincare right in Telegram 💧<br>Browse on your own or ask Mia, our AI advisor: she'll match skincare to your skin in a minute. |
+| text | Привіт, {first_name}! Це **{shop_name}** — догляд за шкірою в Telegram 💧<br>Оберіть засоби самі або запитайте Мію, нашу AI-консультантку: вона підбере догляд під вашу шкіру за хвилину. | Hi, {first_name}! This is **{shop_name}** — skincare right in Telegram 💧<br>Browse on your own or ask Mia, our AI advisor: she'll match skincare to your skin in a minute. |
 | demo-рядок | _Це демо-магазин: оплата тестова, гроші не списуються. Спробуйте купити, поставити питання Мії й зазирнути в адмінку._ | _This is a demo shop: payments are test-only, no money is charged. Try buying, asking Mia and opening the admin panel._ |
 | `[🛍 Відкрити магазин]↗` | 🛍 Відкрити магазин | 🛍 Open the shop |
 | `[💧 Запитати Мію]` | 💧 Запитати Мію | 💧 Ask Mia |
@@ -190,7 +190,7 @@
 | Видалено T-REMOVED | Товар прибрано · Повернути | Item removed · Undo |
 | Промокод (поле) | Промокод | Promo code |
 | Промокод застосовано T-PROMO-OK | Промокод {code}: −{discount} | Code {code}: −{discount} |
-| Підсумок | Товари · Знижка · Доставка · До сплати | Items · Discount · Delivery · Total |
+| Підсумок | Товари · Знижка · Доставка · До сплати (в оформленому замовленні — Разом) | Items · Discount · Delivery · Total |
 | Доставка | Безкоштовно · За тарифами Нової пошти | Free · Nova Poshta rates |
 | До безкоштовної доставки | До безкоштовної доставки ще {amount} | {amount} more for free delivery |
 | MB | Оформити · {total} | Checkout · {total} |
@@ -305,7 +305,7 @@
 | MSG-ORDER-CONFIRMED | `confirmed` | Замовлення {order_no} підтверджено | Order {order_no} confirmed | «Готуємо до відправки.» / «We're packing it.» |
 | MSG-ORDER-SHIPPED | `shipped` | Посилка в дорозі 📦 | Your parcel is on its way 📦 | «ТТН: {ttn}» + `[Відстежити]🔗` (трекінг НП) |
 | MSG-ORDER-PICKUP-READY | `shipped` для самовивозу | Замовлення {order_no} чекає на вас | Order {order_no} is ready for pickup | «{pickup_address}, {pickup_hours}. Зберігаємо до {date}.» |
-| MSG-ORDER-COMPLETED | `completed` | Замовлення {order_no} виконано ✨ | Order {order_no} completed ✨ | «Дякуємо, що обрали Rosynka! Коли засоби закінчаться — повторіть замовлення в один дотик.» / «Thanks for choosing Rosynka! When you run out, reorder in one tap.» + `[Повторити замовлення]↗` |
+| MSG-ORDER-COMPLETED | `completed` | Замовлення {order_no} виконано ✨ | Order {order_no} completed ✨ | «Дякуємо, що обрали {shop_name}! Коли засоби закінчаться — повторіть замовлення в один дотик.» / «Thanks for choosing {shop_name}! When you run out, reorder in one tap.» + `[Повторити замовлення]↗` |
 | MSG-ORDER-CANCELLED | `cancelled` | Замовлення {order_no} скасовано | Order {order_no} cancelled | «Причина: {reason}.» + якщо оплачено: «Гроші повернуться на картку протягом 1–3 робочих днів.» / «The money will return to your card within 1–3 business days.» |
 | MSG-ORDER-EXPIRED | `expired` | Час оплати замовлення {order_no} минув | Payment time for order {order_no} ran out | «Товари повернулися в кошик — оформити можна знову.» / «Your items are back in the cart — you can check out again.» + `[Оформити знову]↗` (`cart`) |
 | MSG-REFUND-DONE | Повернення підтверджено mono | Гроші за {order_no} повернуто | Refund for {order_no} completed | «{amount} повернуто на картку.» / «{amount} returned to your card.» |
@@ -424,7 +424,7 @@ S-PROFILE: «Мої замовлення · Обране · Мова · Нови
 |---|---|---|
 | MSG-HANDOVER (робочий час) | Передаю розмову менеджеру — він бачитиме все, про що ми говорили. Відповідь прийде сюди ж, зазвичай протягом години. | I'm handing the chat to a manager — they'll see our whole conversation. The reply will arrive right here, usually within an hour. |
 | MSG-HANDOVER (поза робочим часом) | Передаю розмову менеджеру. Зараз неробочий час, тож відповідь прийде {next_open} (з {open_time}). | I'm handing the chat to a manager. We're closed now, so expect a reply {next_open} (from {open_time}). |
-| MSG-HUMAN-JOINED | 👤 {manager_name} з Rosynka на зв'язку. | 👤 {manager_name} from Rosynka has joined. |
+| MSG-HUMAN-JOINED | 👤 {manager_name} з {shop_name} на зв'язку. | 👤 {manager_name} from {shop_name} has joined. |
 | MSG-BACK-TO-AI | Менеджер завершив розмову. Якщо будуть питання — пишіть, я на зв'язку 💧 | The manager has ended the chat. If you have more questions, just write — I'm here 💧 |
 | MSG-ADM-HANDOVER | **Покупець просить менеджера**<br><blockquote>{customer_name} · {lang}<br>«{last_customer_messages, до 3}»</blockquote>Мія: «{ai_summary}»<br>_Відповідайте на це повідомлення — покупець отримає відповідь від імені магазину._ | **A customer asks for a manager**<br><blockquote>{customer_name} · {lang}<br>"{last_customer_messages}"</blockquote>Mia: "{ai_summary}"<br>_Reply to this message — the customer will get it from the shop._ |
 | Кнопки MSG-ADM-HANDOVER | `[Відкрити діалог]↗` `[Повернути Мії]` | `[Open chat]↗` `[Return to Mia]` |

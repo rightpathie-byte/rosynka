@@ -11,6 +11,7 @@ import { Screen } from "../components/Screen";
 import { Bone, GridSkeleton, Load } from "../components/States";
 import { local } from "../lib/format";
 import { go, replace } from "../lib/nav";
+import { SHOP_NAME } from "../lib/shopName";
 import { useT } from "../texts";
 import { resetFilters } from "./Catalog";
 
@@ -39,7 +40,7 @@ export function Home() {
   return (
     <Screen
       tab
-      title={shop.data?.name ?? t("shop.name")}
+      title={shop.data?.name ?? SHOP_NAME}
       aside={
         <button type="button" aria-label={t("a11y.fav")} onClick={() => go("/favorites")} className="flex size-11 items-center justify-center rounded-lg bg-surface">
           <Heart size={20} strokeWidth={1.75} aria-hidden="true" />
