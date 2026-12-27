@@ -59,7 +59,7 @@ export function Autocomplete<T>({ label, error, disabled, value, min, queryKey, 
             aria-expanded={ready}
             autoComplete="off"
             disabled={disabled}
-            className={`${a.className} pr-11 disabled:opacity-40`}
+            className={`${a.className} pr-11 text-ellipsis disabled:opacity-40`}
             placeholder={t("co.search_hint")}
             value={open ? typed : value}
             onFocus={() => setOpen(true)}

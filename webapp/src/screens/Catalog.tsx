@@ -173,7 +173,7 @@ function FilterSheet({ open, onClose, now, categories, products }: SheetProps) {
             {t("catalog.reset")}
           </Button>
           <Button
-            className="flex-1"
+            className="flex-1 px-3!"
             onClick={() => {
               const { category, ...rest } = draft;
               change(rest);
