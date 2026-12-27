@@ -1,4 +1,5 @@
 // How the page starts: in Telegram, in Telegram after a day (the session is over), in a plain browser.
+import page from "../webapp/index.html?raw";
 import type { ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -60,6 +61,53 @@ describe("E-16a: the page opened in a plain browser", () => {
     expect(html).toContain("The shop works inside Telegram");
     expect(html).toContain("Open @some_shop_bot");
     expect(html).not.toContain("Demo");
+  });
+});
+
+describe("the first screen's data is asked by the page itself, before the app's code", () => {
+  const inline = /<script>([\s\S]*?)<\/script>/.exec(page)![1]!;
+  const LOGIN = "user=%7B%22id%22%3A1%7D&hash=ab+c";
+  /** The inline script alone, as the browser runs it first. */
+  const start = (hash: string, fetched: (url: string, init?: RequestInit) => Promise<Response>) => {
+    const window: Pick<Window, "__early"> = {};
+    new Function("window", "location", "navigator", "fetch", "addEventListener", inline)(window, { hash }, { onLine: true }, fetched, () => undefined);
+    return window.__early;
+  };
+
+  it("the same login as Telegram's script gives; without a login nothing is asked", async () => {
+    const asked: [string, unknown][] = [];
+    const fetched = async (url: string, init?: RequestInit) => (asked.push([url, init?.headers]), new Response("{}"));
+    const early = start(`#/cart?tgWebAppData=${encodeURIComponent(LOGIN)}&tgWebAppVersion=8.0`, fetched)!;
+    expect(early.initData).toBe(LOGIN);
+    expect(asked).toEqual(["/api/shop", "/api/me"].map((url) => [url, { Authorization: `tma ${LOGIN}` }]));
+    expect(await early.answers["/me"]).toEqual({ status: 200, text: "{}" });
+    for (const hash of ["", "#/", "#/cart"]) expect(start(hash, fetched)).toBeUndefined();
+    expect(asked).toHaveLength(2);
+  });
+
+  it("the app takes each answer once; a failed one and somebody else's are asked again", async () => {
+    const raw = (text: string) => Promise.resolve({ status: 200, text });
+    const run = async (early: Window["__early"]) => {
+      vi.stubGlobal("__early", early);
+      const { asked } = await open({ initData: "auth_date=1" });
+      const { request } = await import("../webapp/src/api/client");
+      return { asked, request };
+    };
+    const { asked, request } = await run({ initData: "auth_date=1", answers: { "/shop": raw('{"a":1}'), "/me": raw('{"me":2}'), "/x": Promise.resolve(null) } });
+    expect(asked).not.toContain("/api/shop");
+    expect(await request("GET", "/me")).toEqual({ me: 2 });
+    expect(asked).toEqual([]);
+    await request("GET", "/me");
+    await request("GET", "/x");
+    expect(asked).toEqual(["/api/me", "/api/x"]);
+    expect((await run({ initData: "other", answers: { "/shop": raw("{}") } })).asked).toContain("/api/shop");
+  });
+
+  it("an early answer that never comes ends as «no connection»", async () => {
+    vi.stubGlobal("__early", { initData: "auth_date=1", answers: { "/me": new Promise(() => undefined) } });
+    await open({ initData: "auth_date=1" });
+    const { request } = await import("../webapp/src/api/client");
+    await expect(request("GET", "/me", undefined, 20)).rejects.toMatchObject({ code: "NETWORK" });
   });
 });
 

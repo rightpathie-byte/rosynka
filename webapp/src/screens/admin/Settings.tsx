@@ -222,7 +222,7 @@ function Sheets() {
       {!data.demo && url && <p className="t-small text-text-2">{writtenAt ? t("adm.sheet.on_at", { datetime: dateTime(writtenAt, t.lang) }) : t("adm.sheet.on")}</p>}
       {data.late && <p className="t-small rounded-md bg-surface-2 p-3">{t("adm.sheet.late")}</p>}
       {url && (
-        <div className="grid grid-cols-2 gap-2">
+        <div className="flex flex-wrap gap-2 *:grow *:whitespace-nowrap">
           <Button small onClick={() => openLink(url)}>
             {t("adm.sheet.open")}
           </Button>

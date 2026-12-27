@@ -7,9 +7,29 @@
     <!-- Inter draws almost all the text: start loading it before the styles are read. -->
     <link rel="preload" as="font" type="font/woff2" crossorigin href="../node_modules/@fontsource-variable/inter/files/inter-cyrillic-wght-normal.woff2" />
     <link rel="preload" as="font" type="font/woff2" crossorigin href="../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2" />
-    <!-- Stale build guard: if a /assets/ script or stylesheet fails (old page after a deploy), reload once. -->
+    <!-- 1. The first screen's data is asked before the app's code has come: api/client.ts takes these answers.
+         2. Stale build guard: if a /assets/ script or stylesheet fails (old page after a deploy), reload once. -->
     <script>
       (function () {
+        try {
+          // The same login as Telegram.WebApp.initData, read as Telegram's script does; that one is not here yet.
+          var login = /[#?&]tgWebAppData=([^&]+)/.exec(location.hash);
+          if (login && navigator.onLine) {
+            var initData = decodeURIComponent(login[1].replace(/\+/g, "%20"));
+            var ask = function (path) {
+              return fetch("/api" + path, { headers: { Authorization: "tma " + initData } }).then(
+                function (res) {
+                  return res.text().then(function (text) {
+                    return { status: res.status, text: text };
+                  });
+                },
+              ).catch(function () {
+                return null;
+              });
+            };
+            window.__early = { initData: initData, answers: { "/shop": ask("/shop"), "/me": ask("/me") } };
+          }
+        } catch (e) {}
         var KEY = "rosynka.reloaded";
         function reloadOnce() {
           try {

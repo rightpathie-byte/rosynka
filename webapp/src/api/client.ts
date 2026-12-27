@@ -21,6 +21,25 @@ export const blocked = createStore<{ code: "session" } | { code: "demo_full"; de
 /** The last request did not reach the server. */
 export const offline = createStore(false);
 
+interface Raw {
+  status: number;
+  text: string;
+}
+declare global {
+  interface Window {
+    /** What index.html has asked before this code came; null = that request failed. */
+    __early?: { initData: string; answers: Partial<Record<string, Promise<Raw | null>>> };
+  }
+}
+/** Each answer once: the next time the server is asked again. */
+function takeEarly(method: string, path: string): Promise<Raw | null> | undefined {
+  const early = window.__early;
+  if (method !== "GET" || !early || early.initData !== tg?.initData) return undefined;
+  const found = early.answers[path];
+  delete early.answers[path];
+  return found;
+}
+
 /** A request with no answer this long counts as «no connection». */
 const TIMEOUT_MS = 15_000;
 
@@ -29,21 +48,24 @@ export async function request<T>(method: string, path: string, body?: unknown, t
   if (body !== undefined) headers["Content-Type"] = "application/json";
   const abort = new AbortController();
   const timer = setTimeout(() => abort.abort(), timeoutMs);
-  let status: number;
-  let text: string;
+  let raw: Raw;
   try {
     // Telegram's WebView may hold a request in airplane mode and send it later, after the screen was told it failed.
     if (!navigator.onLine) throw new Error("offline");
-    const res = await fetch(`/api${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), signal: abort.signal });
-    status = res.status;
-    text = await res.text();
+    const early = takeEarly(method, path);
+    const late = early && new Promise<never>((_, reject) => abort.signal.addEventListener("abort", () => reject(new Error("timeout"))));
+    const asked = async (): Promise<Raw> => {
+      const res = await fetch(`/api${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), signal: abort.signal });
+      return { status: res.status, text: await res.text() };
+    };
+    raw = (early && late && (await Promise.race([early, late]))) ?? (await asked());
   } catch {
     offline.set(true);
     throw new ApiFailure("NETWORK");
   } finally {
     clearTimeout(timer);
   }
-  return answer<T>(status, text);
+  return answer<T>(raw.status, raw.text);
 }
 
 type StreamEvent<E> = { [K in keyof E & string]: { event: K; data: E[K] } }[keyof E & string];
