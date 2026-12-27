@@ -60,7 +60,8 @@
     "AI_PROVIDER": "workers-ai",
     "AI_MODEL": "@cf/google/gemma-4-26b-a4b-it",
     "CF_ACCOUNT_ID": "ff59b89ca6d540a0b1c778c4b9213324",
-    "DEMO_SHEET_ID": "",
+    // The demo's shared spreadsheet: no names, phones or addresses get there (SH-03). A real shop leaves it empty.
+    "DEMO_SHEET_ID": "1s3MwguSlzayVfl5pb3OG84xr3Mk64lZZt7rEZ1R_pDU",
     // Tests only: fake Telegram server. Empty = https://api.telegram.org.
     "TELEGRAM_API_ROOT": ""
   },
