@@ -358,6 +358,11 @@ export const en: Record<keyof typeof uk, string> = {
   "err.offline": "No connection. We'll retry as soon as you're back online.",
   "err.session": "Your session expired. Reopen the shop from the chat.",
   "err.close": "Close",
+
+  "out.text": "The shop works inside Telegram",
+  "out.open": "Open @{bot}",
+  "out.demo": "Demo: pay with a test card, chat with Mia and look into the admin panel.",
+
   "err.demo_full": "The demo is very popular today — no free slots left. Try tomorrow or message the developer for a live walkthrough.",
   "err.demo_limit": "That's enough demo changes for today. You can go on tomorrow — and browse the shop any time.",
   "err.out_of_stock": "There aren't that many left — showing the current stock.",

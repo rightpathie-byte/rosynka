@@ -12,5 +12,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "../shared", "../tests/webapp-logic.test.ts"]
+  "include": ["src", "../shared", "../tests/webapp-logic.test.ts", "../tests/webapp-start.test.ts"]
 }

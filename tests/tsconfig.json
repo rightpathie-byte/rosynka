@@ -4,6 +4,6 @@
     "types": ["node", "@cloudflare/workers-types"]
   },
   "include": [".", "../src", "../shared", "../vitest.config.ts", "../drizzle.config.ts"],
-  // Reads the Mini App, which needs the browser's types: checked by webapp/tsconfig.json.
-  "exclude": ["webapp-logic.test.ts"]
+  // They read the Mini App, which needs the browser's types: checked by webapp/tsconfig.json.
+  "exclude": ["webapp-logic.test.ts", "webapp-start.test.ts"]
 }

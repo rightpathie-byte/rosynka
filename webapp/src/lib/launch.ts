@@ -11,6 +11,12 @@ export function routeFromHash(hash: string): string {
   return path || "/";
 }
 
+/**
+ * The page was opened in a plain browser. Telegram's launch params in the hash without initData mean that Telegram's
+ * script has not loaded: the visitor is in Telegram, and only has to open the shop again.
+ */
+export const isOutside = (initData: string | undefined, hash: string): boolean => !initData && !hash.includes("tgWebAppData=");
+
 /** `?startapp=` (04-flows §1) → route; null = nothing we know. */
 export function routeFromStart(param: string | null): string | null {
   if (param === "cart") return "/cart";
