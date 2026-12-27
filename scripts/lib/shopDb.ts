@@ -21,8 +21,10 @@ export function shopDatabase(config: Config, path: string) {
 
 export const checkAccount = (): void => void execFileSync(process.execPath, ["--import", "tsx", "scripts/check-account.ts"], { stdio: "inherit" });
 
-export async function withDb<T>(config: Config, path: string, local: boolean, run: (db: Db) => Promise<T>): Promise<T> {
-  const { binding, database_id, database_name } = shopDatabase(config, path);
+export const withDb = <T>(config: Config, path: string, local: boolean, run: (db: Db) => Promise<T>): Promise<T> => openD1(config, shopDatabase(config, path), local, run);
+
+/** Any D1 of the config, the demo's too. */
+export async function openD1<T>(config: Config, { binding, database_id, database_name }: Config["d1_databases"][number], local: boolean, run: (db: Db) => Promise<T>): Promise<T> {
   mkdirSync(".wrangler", { recursive: true });
   const configPath = `.wrangler/shop-db-${process.pid}.json`;
   writeFileSync(

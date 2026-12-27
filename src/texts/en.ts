@@ -96,6 +96,7 @@ export const en: Record<TextKey, string> = {
   "mia.chip.pores": "What helps with enlarged pores?",
   "mia.chip.delivery": "How long is delivery?",
   "mia.chip.return": "How do returns work?",
+  "mia.ready.dry": "I have dry skin, what do you recommend?",
   "bot.mia.hello": "Hi! I'm Mia, Rosynka's AI advisor 💧 I can match skincare to your skin or tell you about delivery and payment. Where shall we start?",
   "btn.ask_mia": "💧 Ask Mia",
   "mia.unknown": "I don't have an exact answer and I'd rather not guess. Shall I pass your question to a manager? They usually reply within an hour during working hours.",

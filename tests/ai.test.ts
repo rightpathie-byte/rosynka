@@ -11,6 +11,9 @@ import { SentenceStream } from "../src/ai/stream";
 import { questionKey } from "../src/ai/talk";
 import { app } from "../src";
 import { clock } from "../src/core/clock";
+import { rawBatch } from "../src/db/batch";
+import { getDb } from "../src/db/client";
+import { spendTestSql, spentIn } from "../src/db/repos/mia";
 import { runScheduled } from "../src/scheduler";
 import type { QuoteDto } from "../shared/types";
 import { IHOR, OLENA, testApi, type Call, type TestApi } from "./helpers/api";
@@ -528,6 +531,40 @@ describe("limits", () => {
     expect(one("select status from ai_dialogs").status).toBe("waiting_human");
   });
 
+  it("AI-09: a ready answer is free and stays after the limit, a hint without one goes to a manager", async () => {
+    ai.steps = [final("Один–три дні.")];
+    await ask("Скільки йде доставка?");
+    api.t.sqlite.exec(`update ai_usage set tokens = ${DAILY_NEURONS} where customer_id = '*'`);
+    const r = (await ask("скільки йде доставка")).events;
+    expect([said(r), r.at(-1)!.data.status]).toEqual(["Один–три дні.", "ai"]);
+    expect((await ask("Як повернути товар?")).events[0]!.event).toBe("handover");
+    expect(ai.asked).toHaveLength(1);
+  });
+
+  it("AI-09: Cloudflare's own allowance is over → the words of the limit and a manager, other failures as before", async () => {
+    const run = vi.spyOn(ai.binding, "run");
+    const fails = (message: string) => run.mockRejectedValue(new Error(message));
+    fails("AiError: 3040: Out of capacity");
+    expect((await ask("Раз")).events.at(-1)).toMatchObject({ event: "error", data: { code: "AI_UNAVAILABLE" } });
+    fails("3036: you have used up your daily free allocation of 10,000 neurons");
+    const e = (await ask("Два")).events.find((x) => x.event === "handover")!;
+    expect(e.data.text).toBe(t("uk", "msg.ai_limit_shop.text"));
+    expect(one("select status from ai_dialogs").status).toBe("waiting_human");
+    expect(all("select text from ai_messages where role = 'user'").at(-1)).toEqual({ text: "Два" });
+    await olena("POST", "/demo/view", { view: "owner" });
+    expect((await olena("POST", "/admin/kb/test", { question: "Три", draft: null })).body.error.code).toBe("AI_LIMIT_SHOP");
+  });
+
+  it("AI-09: what ai:eval has cost is in the same counter, but it is not an answer", async () => {
+    const db = getDb(api.env.DB);
+    expect((await rawBatch(db, [spendTestSql("2026-12-19", 5)]))[0]!.meta.changes).toBe(0);
+    await olena("GET", "/me");
+    await api.as(IHOR)("GET", "/me");
+    for (const cost of [40, 60]) await rawBatch(db, [spendTestSql("2026-12-19", cost)]);
+    expect(await spentIn(db, "2026-12-19")).toBe(100);
+    expect(all("select count, tokens from ai_usage where customer_id = '*'")).toEqual([{ count: 0, tokens: 100 }]);
+  });
+
   it("the allowance is one for all shops, counted by UTC days", async () => {
     ai.steps = [final("Yes.")];
     await ask("Раз");
@@ -557,6 +594,13 @@ describe("AI-11: ready answers to the hints", () => {
     // The other shop still has the preset's.
     await ask(chip, undefined, ihor);
     expect(ai.asked).toHaveLength(2);
+  });
+
+  it("the question the portfolio tells to ask is ready too, in both languages", async () => {
+    ai.steps = [final("Barrier.")];
+    for (const q of ["У мене суха шкіра, що порадите?", "у мене суха шкіра що порадите", "I have dry skin, what do you recommend?"]) await ask(q);
+    expect(ai.asked).toHaveLength(2);
+    expect(all("select key, lang from ai_cache order by lang")).toEqual([{ key: "mia.ready.dry", lang: "en" }, { key: "mia.ready.dry", lang: "uk" }]);
   });
 
   it("an ordinary question is never taken from there", async () => {

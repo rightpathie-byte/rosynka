@@ -68,8 +68,16 @@ const NEURON_USD = 0.000011;
 
 /** 10 000 free neurons a day, 1 500 left for the owner's tests (§4.2). */
 export const DAILY_NEURONS = 8500;
+/** `npm run ai:eval` does not start on a day that has cost more: the rest is for the visitors. */
+export const EVAL_NEURONS = 3000;
 export const DEFAULT_MODEL = "@cf/google/gemma-4-26b-a4b-it";
 const DEFAULT_MONTHLY_USD = 10;
+
+/** Cloudflare's own 10 000 neurons are over (error 3036), whatever our counter says. Not 3040, «out of capacity»: that passes. */
+export function outOfQuota(e: unknown): boolean {
+  if (!(e instanceof Error)) return false;
+  return /\b3036\b|daily free allocation/i.test(e.message) || outOfQuota(e.cause);
+}
 
 interface Usage {
   input: number;

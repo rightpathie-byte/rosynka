@@ -106,6 +106,11 @@ export async function questionsToday(db: Db, tenantId: string, customerId: strin
 /** `day` in UTC: Cloudflare starts a new day then. */
 export const spendSql = (tenantId: string, day: string, cost: number): SQL => addUsage(tenantId, day, SHOP, 1, cost);
 
+/** What `ai:eval` has cost. The table wants a shop: the one opened last. No answer is counted, it was not for a buyer. */
+export const spendTestSql = (day: string, cost: number): SQL =>
+  sql`insert into ai_usage (tenant_id, day, customer_id, count, tokens) select id, ${day}, ${SHOP}, 0, ${cost} from tenants where true order by last_active_at desc limit 1
+    on conflict (tenant_id, day, customer_id) do update set tokens = tokens + excluded.tokens`;
+
 /** Of ALL shops of this Worker: they share one allowance. `period` — "2026-12-19" or "2026-12". */
 export async function spentIn(db: Db, period: string): Promise<number> {
   const row = await db.select({ n: sql<number>`coalesce(sum(${aiUsage.tokens}), 0)` }).from(aiUsage).where(and(eq(aiUsage.customerId, SHOP), sql`substr(${aiUsage.day}, 1, ${period.length}) = ${period}`)).get();

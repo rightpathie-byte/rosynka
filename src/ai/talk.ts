@@ -20,7 +20,7 @@ import { normalize } from "../shop/search";
 import { available } from "../shop/stock";
 import { answer, AiFailure, langOf, wantsHuman, type Answer, type Emit } from "./answer";
 import { PROMPT_VERSION, type PromptInput } from "./prompt";
-import { aiProvider, type AiProvider } from "./provider";
+import { aiProvider, outOfQuota, type AiProvider } from "./provider";
 import type { HandoverReason } from "./tools";
 
 export interface TalkCtx {
@@ -57,9 +57,11 @@ const SHORT_FROM = 0.7;
 
 const utcDay = (now: number) => new Date(now).toISOString().slice(0, 10);
 
-/** The hints over an empty chat, word for word: only they have ready answers. */
+/** The hints over an empty chat. */
 export const CHIPS = ["mia.chip.dry", "mia.chip.pores", "mia.chip.delivery", "mia.chip.return"] as const;
-const chipOf = (text: string, lang: Lang) => CHIPS.find((key) => normalize(t(lang, key)) === normalize(text));
+/** Also ready: what the portfolio tells every visitor to ask. */
+const READY = [...CHIPS, "mia.ready.dry"] as const;
+const readyOf = (text: string, lang: Lang) => READY.find((key) => normalize(t(lang, key)) === normalize(text));
 
 export const questionsLeft = async ({ db, tenant, now, tz }: Pick<TalkCtx, "db" | "tenant" | "now" | "tz">, customer: Customer | null): Promise<number> => {
   const { aiDailyLimit } = parseSettings(tenant.settings);
@@ -138,12 +140,14 @@ export async function talk(ctx: TalkCtx, q: Question, emit: Emit = {}): Promise<
   const lang = langOf(text, user.lang);
   const context = q.context ?? parseContext(dialog.context);
   const [spent, data, history] = await Promise.all([ai ? spentIn(db, utcDay(now).slice(0, ai.period === "day" ? 10 : 7)) : 0, shopData(source, tenant, now), readMessages(db, tenant.id, dialog.id, HISTORY)]);
-  if (!ai || spent >= ai.limit) {
-    await remember([asked]);
+  const toPeople = async (more?: Parameters<typeof rawBatch>[1]): Promise<Talk> => {
+    await remember([asked], undefined, more);
     return { kind: "handover", dialog, reason: "limit", left: await left() };
-  }
+  };
+  if (!ai) return toPeople();
 
-  const chip = !context && chipOf(text, lang);
+  // Before the limit: a ready answer is free. Word for word only.
+  const chip = !context && readyOf(text, lang);
   const cache = chip && { key: chip, lang, version: await shopVersion({ tenant, ...data }, ai.name) };
   // All visitors of the demo whose shop is still the preset share one answer.
   const scope = (["products", "kb", "promos"] as const).every((s) => inPreset(tenant, s)) ? `preset:${tenant.preset}` : tenant.id;
@@ -156,6 +160,7 @@ export async function talk(ctx: TalkCtx, q: Question, emit: Emit = {}): Promise<
       emit.delta?.(ready.text);
     }
   }
+  if (!ready && spent >= ai.limit) return toPeople();
   if (!ready) {
     const short = spent >= ai.limit * SHORT_FROM;
     try {
@@ -187,6 +192,8 @@ export async function talk(ctx: TalkCtx, q: Question, emit: Emit = {}): Promise<
       if (cache && a.status === "answered") await keepAnswer(db, scope, { ...cache, answer: JSON.stringify({ text: a.text, picks: a.picks, status: a.status }), now });
     } catch (e) {
       logError("ai", e instanceof AiFailure ? e.cause : e, { userId: user.tgId });
+      // Trying again would not help before the next UTC day: the same words as at our own limit.
+      if (outOfQuota(e)) return toPeople(e instanceof AiFailure && e.cost > 0 ? [spendSql(tenant.id, utcDay(now), e.cost)] : []);
       await returnQuestion(db, tenant.id, customer.id, day);
       if (e instanceof AiFailure && e.cost > 0) await rawBatch(db, [spendSql(tenant.id, utcDay(now), e.cost)]);
       await keepForPeople();
@@ -221,6 +228,6 @@ export async function tryAnswer(ctx: Pick<TalkCtx, "env" | "db" | "source" | "te
   } catch (e) {
     logError("ai", e instanceof AiFailure ? e.cause : e, { userId: user.tgId, kind: "test" });
     if (e instanceof AiFailure && e.cost > 0) await rawBatch(db, [spendSql(tenant.id, utcDay(now), e.cost)]);
-    return "failed";
+    return outOfQuota(e) ? "limit" : "failed";
   }
 }
