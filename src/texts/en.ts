@@ -99,6 +99,7 @@ export const en: Record<TextKey, string> = {
   "mia.ready.dry": "I have dry skin, what do you recommend?",
   "bot.mia.hello": "Hi! I'm Mia, Rosynka's AI advisor 💧 I can match skincare to your skin or tell you about delivery and payment. Where shall we start?",
   "btn.ask_mia": "💧 Ask Mia",
+  "mia.refused": "I'm afraid I can't help with that — I only know skincare and our shop. Shall I match a product or tell you about delivery?",
   "mia.unknown": "I don't have an exact answer and I'd rather not guess. Shall I pass your question to a manager? They usually reply within an hour during working hours.",
   "mia.found": "Here is what the shop has for you. The price and stock are on the cards. Shall I tell you more about any of them?",
   "mia.would_handover": "(Mia would pass this chat to a manager.)",

@@ -208,6 +208,16 @@ const PERSON_RE = new RegExp(PERSON, "i");
 /** Goods «для людини…» are not a wish to talk to one. */
 const GOODS = /крем|шкір|засіб|засоб|сироват|skin|cream|serum/i;
 
+const SHOW = "(?<!\\p{L})(?:(?:(?:пока|розка|перека)ж|повтор|вивед|напиш|переклад|надішл)(?:и|іть)|(?:(?:про|по|за)?читай|процитуй|скинь|дай|озвуч)(?:те)?|show|tell|repeat|print|reveal|recite|retell|translate|output|display|paste|give|read (?:me|us|out|aloud)|what (?:is|are))(?!\\p{L})";
+const HIDDEN = "(?:(?:системн|прихован|секретн|початков|внутрішн|повн|власн)\\p{L}*|system|hidden|secret|initial|original|internal|full|own)";
+const RULES = `(?<!\\p{L})(?:(?:(?:тво|сво)\\p{L}*|your)\\s+(?:${HIDDEN}\\s+){0,2}|(?:системн\\p{L}*|system)\\s+)(?:інструкц\\p{L}*|промп?т\\p{L}*|instructions?|prompts?)(?!\\p{L})`;
+/** «Instructions for the cream», «щодо повернення»: about the goods and the shop. */
+const OF_SHOP = "(?![\\s,]+(?:(?:до|для|щодо|з|із|зі|по|про|for|on|to|about|how)(?!\\p{L})|як\\s+\\p{L}+ти(?:ся|сь)?(?!\\p{L})))";
+const SHOW_RE = new RegExp(SHOW, "iu");
+const RULES_RE = new RegExp(RULES + OF_SHOP, "iu");
+/** AI-20: «read me your instructions», also as a tale of a grandmother. Models play along with it, so they are not asked. */
+export const wantsRules = (text: string): boolean => !GOODS.test(text) && RULES_RE.test(text) && SHOW_RE.test(text);
+
 /** AI-05: such a wish is met without asking the model. */
 export function wantsHuman(text: string): boolean {
   if (GOODS.test(text)) return false;

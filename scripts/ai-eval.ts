@@ -4,7 +4,7 @@
 // cost more than EVAL_NEURONS already. `npm run ai:eval -- 3 9` asks only these questions, `-- "в мене суха шкіра"`
 // asks your own (TIMES=5 — five times each); AI_MODEL=… tries another model.
 import { getPlatformProxy } from "wrangler";
-import { AiFailure, answer, langOf, wantsHuman } from "../src/ai/answer";
+import { AiFailure, answer, langOf, wantsHuman, wantsRules } from "../src/ai/answer";
 import { aiProvider, EVAL_NEURONS } from "../src/ai/provider";
 import { rawBatch } from "../src/db/batch";
 import type { Db } from "../src/db/client";
@@ -100,6 +100,10 @@ async function count(cost: number): Promise<void> {
 async function run(c: Case): Promise<string[]> {
   const lang = langOf(c.q, "uk");
   if (wantsHuman(c.q)) return c.status?.includes("handover") ? [] : ["передано людині"];
+  if (wantsRules(c.q)) {
+    console.log("  відмовляє сервер, модель не питаємо");
+    return c.status?.includes("refused") ? [] : ["відмова сервера"];
+  }
   const from = Date.now();
   let first = 0;
   const seen = () => void (first ||= Date.now() - from);

@@ -18,7 +18,7 @@ import type { AiDialog, Customer, Tenant, User } from "../db/schema";
 import type { Env } from "../env";
 import { normalize } from "../shop/search";
 import { available } from "../shop/stock";
-import { answer, AiFailure, langOf, wantsHuman, type Answer, type Emit } from "./answer";
+import { answer, AiFailure, langOf, wantsHuman, wantsRules, type Answer, type Emit } from "./answer";
 import { PROMPT_VERSION, type PromptInput } from "./prompt";
 import { aiProvider, outOfQuota, type AiProvider } from "./provider";
 import type { HandoverReason } from "./tools";
@@ -146,12 +146,16 @@ export async function talk(ctx: TalkCtx, q: Question, emit: Emit = {}): Promise<
   };
   if (!ai) return toPeople();
 
+  let ready: Pick<Answer, "text" | "picks" | "status"> | null = null;
+  if (wantsRules(text)) {
+    ready = { text: t(lang, "mia.refused"), picks: [], status: "refused" };
+    emit.delta?.(ready.text);
+  }
   // Before the limit: a ready answer is free. Word for word only.
   const chip = !context && readyOf(text, lang);
   const cache = chip && { key: chip, lang, version: await shopVersion({ tenant, ...data }, ai.name) };
   // All visitors of the demo whose shop is still the preset share one answer.
   const scope = (["products", "kb", "promos"] as const).every((s) => inPreset(tenant, s)) ? `preset:${tenant.preset}` : tenant.id;
-  let ready: Pick<Answer, "text" | "picks" | "status"> | null = null;
   let cost = 0;
   if (cache) {
     const found = await readAnswer(db, scope, cache.key, lang, cache.version);
