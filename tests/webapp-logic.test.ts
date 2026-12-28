@@ -7,6 +7,7 @@ import { applyFilters, cardVariant, countFilters, NO_FILTERS } from "../webapp/s
 import { clock } from "../webapp/src/lib/format";
 import { callTarget, routeFromStart } from "../webapp/src/lib/launch";
 import { normalizePhone, showPhone } from "../webapp/src/lib/phone";
+import { arrived, rise } from "../webapp/src/lib/rise";
 
 vi.stubGlobal("window", globalThis);
 
@@ -95,5 +96,36 @@ describe("orders", () => {
   it("TX-05: every error code has a text", async () => {
     const { ERROR_TEXT } = await import("../webapp/src/lib/errors");
     expect(Object.keys(ERROR_TEXT).sort()).toEqual([...ERROR_CODES, "NETWORK"].sort());
+  });
+});
+
+describe("the words of a chat rise softly", () => {
+  /** An answer grows by a line of 24 px every 60 ms, 20 lines, at 60 frames a second. */
+  const path = (hitch = 0) => {
+    let now = { at: 400, speed: 0 };
+    let to = 400;
+    const steps: number[] = [];
+    for (let i = 0; i < 200; i++) {
+      if (i % 4 === 0 && i < 80) to -= 24;
+      const next = rise(now, to, i === hitch && hitch ? 800 : 1000 / 60);
+      steps.push(now.at - next.at);
+      now = next;
+      expect(now.at).toBeGreaterThanOrEqual(to - 1e-9);
+    }
+    return { steps, now, to };
+  };
+
+  it("line after line is one movement: no leap by a line, no step back, and the end is reached", () => {
+    const { steps, now, to } = path();
+    expect(Math.max(...steps)).toBeLessThan(10);
+    expect(Math.min(...steps)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...steps.slice(1).map((s, i) => Math.abs(s - steps[i]!)))).toBeLessThan(2);
+    expect(arrived(now, to)).toBe(true);
+  });
+
+  it("a hitch of the phone is not a leap, and a clock that goes back does nothing", () => {
+    expect(Math.max(...path(40).steps)).toBeLessThan(24);
+    expect(rise({ at: 10, speed: -50 }, 0, -5)).toEqual({ at: 10, speed: -50 });
+    expect(arrived({ at: 0.2, speed: -300 }, 0)).toBe(false);
   });
 });
